@@ -1,7 +1,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Foundation/Combat/CXCombatTypes.h"
+
 #include "CXCombatMessageData.generated.h"
+
+class ACXCombatCharacterPlayer;
 
 UENUM()
 enum class ECXCombatPhase : uint8
@@ -150,4 +154,22 @@ public:
 	// 내 턴의 행동 선택 메뉴일 때 true
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	bool bAvailable = false;
+};
+
+/** Message.Combat.CommandMenuChanged 채널 메시지 (커맨드 캐릭터 -> UI). 값이 바뀔 때만 전송 */
+USTRUCT()
+struct CXVI_API FCXCombatCommandMenuMessage
+{
+	GENERATED_BODY()
+
+public:
+	// 내 턴의 메뉴 선택 중이고 조준 모드가 아닐 때 true
+	UPROPERTY()
+	bool bVisible = false;
+
+	UPROPERTY()
+	ECommandMenuState MenuState = ECommandMenuState::ActionMenu;
+
+	UPROPERTY()
+	TWeakObjectPtr<ACXCombatCharacterPlayer> CommandCharacter;
 };

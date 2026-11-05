@@ -411,25 +411,23 @@ bool ACXCombatCharacterBase::BasicAttackAbility()
 		false
 	);
 
-	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
+	FGameplayAbilitySpec* Picked = MatchingAbilities[FMath::RandRange(0, MatchingAbilities.Num() - 1)];
+
+	if (!Picked || !Picked->Ability)
 	{
-		if (!Spec || !Spec->Ability)
-		{
-			continue;
-		}
-
-		if (Spec->IsActive())
-		{
-			return false;
-		}
-
-		Spec->InputPressed = true;
-
-		return TryStartCombatAbility(Spec->Handle);
+		return false;
 	}
 
-	// 사용할 기본 공격 어빌리티가 없음.
-	return false;
+	if (Picked->IsActive())
+	{
+		return false;
+	}
+
+	
+	Picked->InputPressed = true;
+
+	return TryStartCombatAbility(Picked->Handle);
+
 }
 
 bool ACXCombatCharacterBase::DodgeAbility()

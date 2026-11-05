@@ -34,6 +34,7 @@ namespace CXVIGameplayTags
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_TurnOrderChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandRequest);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandAvailabilityChanged);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandMenuChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_PartyChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_InventoryChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_RequestAutoSave);
