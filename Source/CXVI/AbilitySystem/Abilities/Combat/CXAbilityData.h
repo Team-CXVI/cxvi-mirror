@@ -14,6 +14,14 @@ enum class ECXJustTimingType : uint8
 	ContinueAttack
 };
 
+UENUM(BlueprintType)
+enum class ECXAttackTargetMode : uint8
+{
+	Single       UMETA(DisplayName = "단일 대상"),
+	AllOpponents UMETA(DisplayName = "상대 전원")
+};
+
+
 /**
  * 
  */
@@ -36,6 +44,10 @@ public:
 	// true면 대상에게 접근한 뒤 시전하고, false면 제자리에서 시전한다.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	bool bShouldApproach = true;
+
+	// 이번 공격이 적용될 대상 범위.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	ECXAttackTargetMode AttackTargetMode = ECXAttackTargetMode::Single;
 
 	UPROPERTY(EditDefaultsOnly, Category = "JustTiming")
 	ECXJustTimingType JustTimingType = ECXJustTimingType::None;

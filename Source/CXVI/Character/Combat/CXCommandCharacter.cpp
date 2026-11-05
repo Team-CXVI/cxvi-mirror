@@ -508,9 +508,9 @@ void ACXCommandCharacter::HandleInputParry()
 	for (int32 Index = 0; Index < CommandCharacters.Num(); ++Index)
 	{
 		ACXCombatCharacterPlayer* CommandPlayer = CommandCharacters[Index].Get();
-		if (!IsValid(CommandPlayer))
+		if (!IsValid(CommandPlayer) || !CommandPlayer->GetIsCharacterAlive())
 		{
-			return;
+			continue;
 		}
 
 		if (CommandPlayer->GetIsDefenseTarget())
@@ -532,9 +532,9 @@ void ACXCommandCharacter::HandleInputDodge()
 	for (int32 Index = 0; Index < CommandCharacters.Num(); ++Index)
 	{
 		ACXCombatCharacterPlayer* CommandPlayer = CommandCharacters[Index].Get();
-		if (!IsValid(CommandPlayer))
+		if (!IsValid(CommandPlayer) || !CommandPlayer->GetIsCharacterAlive())
 		{
-			return;
+			continue;
 		}
 
 		if (CommandPlayer->GetIsDefenseTarget())

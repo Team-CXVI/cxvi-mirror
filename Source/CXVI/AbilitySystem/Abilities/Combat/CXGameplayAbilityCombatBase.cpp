@@ -36,6 +36,11 @@ bool UCXGameplayAbilityCombatBase::ShouldApproachTarget() const
 	return AbilityData ? AbilityData->bShouldApproach : true;
 }
 
+ECXAttackTargetMode UCXGameplayAbilityCombatBase::GetAttackTargetMode() const
+{
+	return AbilityData ? AbilityData->AttackTargetMode : ECXAttackTargetMode::Single;
+}
+
 void UCXGameplayAbilityCombatBase::ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo) const
 {
 	if (!IsValid(AbilityData) || !ActorInfo)
@@ -280,92 +285,105 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 	// 대상이 사망했거나 데미지가 0이여도 연계판단은 수행.
 	//UpdateNextAttackSection(HitIndex, bJustTimingSuccess);
 
-	ACXCombatCharacterBase* Target = Cast<ACXCombatCharacterBase>(Attacker->GetSelectedCombatTarget());
+	const float AttackPower = FMath::Max(
+		0.f,
+		SourceASC->GetNumericAttribute(
+			UCXCombatAttributeSetBase::GetAttackPowerAttribute()));
 
-	if (!IsValid(Target) || !Target->GetIsCharacterAlive())
-	{
-		return;
-	}
+	const float BaseMultiplier =
+		FMath::Max(0.f, AbilityData->HitDamageMultipilers[HitIndex]);
 
-	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target);
-	
-	if (!IsValid(TargetASC))
-	{
-		return;
-	}
+	const bool bApplyDamageBoost =
+		AbilityData->JustTimingType == ECXJustTimingType::DamageBoost &&
+		bJustTimingSuccess;
 
-	// 현재 공격력 : AttackRate
-
-	const float AttackPower = FMath::Max(0.f, SourceASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetAttackPowerAttribute()));
-
-	const float BaseMultiplier = FMath::Max(0.f, AbilityData->HitDamageMultipilers[HitIndex]);
-
-	/*bool bJustTimingSuccess = false;
-
-	if (AbilityData->JustTimingType == ECXJustTimingType::DamageBoost)
-	{
-		if (UCXJustTimingComponent* Timing = Attacker->FindComponentByClass<UCXJustTimingComponent>())
-		{
-			const int32 RequiredCount = AbilityData->RequiredTimingCounts.IsValidIndex(HitIndex)
-				? FMath::Max(1, AbilityData->RequiredTimingCounts[HitIndex]) : 1;
-
-			bJustTimingSuccess = Timing->ConsumeSuccess(HitNumber, RequiredCount);
-
-		}
-	}*/
-	// 데미지 증가형에서 성공했을때만 증가.
-	// 공격 연계형은 판정에 성공해도 데미지 배율 1 유지.
-	const bool bApplyDamageBoost = AbilityData->JustTimingType == ECXJustTimingType::DamageBoost && bJustTimingSuccess;
-
-	const float JustMultiplier = bApplyDamageBoost ? FMath::Max(1.f, AbilityData->JustTimingDamageMultiplier) : 1.f;
+	const float JustMultiplier = bApplyDamageBoost
+		? FMath::Max(1.f, AbilityData->JustTimingDamageMultiplier)
+		: 1.f;
 
 	const float Damage = AttackPower * BaseMultiplier * JustMultiplier;
+
 	if (Damage <= 0.f)
 	{
 		return;
 	}
 
-	// 타격마다 새로운 Spec을 만들어 이번데미지를 담는다.
-	FGameplayEffectSpecHandle Spec = MakeOutgoingGameplayEffectSpec(SkillDamageEffect, GetAbilityLevel());
-
-	if (!Spec.IsValid())
-	{
-		return;
-	}
-
-	Spec.Data->SetSetByCallerMagnitude(CXVIGameplayTags::Data_Damage, Damage);
-
-	// 회피 불가 적용
-
-	// 연계 성공으로 열린 동작인지 확인.
-	// 같은 동작에 여러 타격이 있어도 모두 같은 결과 사용
 	const bool bComboSectionSuccess = AbilityData->JustTimingType == ECXJustTimingType::ContinueAttack &&
 		SuccessfulComboSections.Contains(SourceASC->GetCurrentMontageSectionName());
 
-	const bool bCannotBeDodged = AbilityData->bJustTimingCannotBeDodged &&
-		(bJustTimingSuccess || bComboSectionSuccess);
+	const bool bCannotBeDodged = AbilityData->bJustTimingCannotBeDodged && (bJustTimingSuccess || bComboSectionSuccess);
 
-	if (bCannotBeDodged)
+	// 효과 적용 중 다른 콜백이 발생할 수 있으므로 목록을 복사.
+	TArray<TWeakObjectPtr<ACXCombatCharacterBase>> Targets = Attacker->GetSelectedCombatTargets();
+
+	// 플레이어의 기존 단일 대상 공격도 처리.
+	if (Targets.IsEmpty())
 	{
-		Spec.Data->AddDynamicAssetTag(CXVIGameplayTags::Damage_CannotBeDodged);
+		ACXCombatCharacterBase* SingleTarget = Cast<ACXCombatCharacterBase>(Attacker->GetSelectedCombatTarget());
+
+		if (IsValid(SingleTarget))
+		{
+			Targets.Add(SingleTarget);
+		}
 	}
 
+	for (const auto& WeakTarget : Targets)
+	{
+		// 이전 대상의 효과 처리 중 어빌리티가 취소됐다면 중단.
+		if (!IsActive() || !IsValid(SourceASC))
+		{
+			break;
+		}
 
-	// GE적용 중 콜백이 발생해도 중복 처리 되지 않도록 먼저 기록.
-	//ProcessedHitIndices.Add(HitIndex);
+		ACXCombatCharacterBase* Target = WeakTarget.Get();
 
-	UE_LOG(LogTemp, Display, TEXT("[공격] %s -> %s: %d타, 기본 배율 %.2f, 저스트 %s, 저스트 배율 %.2f, 요청 데미지: %.1f"), 
-		*Attacker->GetName(),
-		*Target->GetName(),
-		HitNumber,
-		BaseMultiplier,
-		bJustTimingSuccess ? TEXT("성공") : TEXT("실패"),
-		JustMultiplier,
-		Damage);
+		if (!IsValid(Target) || !Target->GetIsCharacterAlive())
+		{
+			continue;
+		}
 
-	SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+		UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target);
 
+		if (!IsValid(TargetASC))
+		{
+			continue;
+		}
 
+		// 대상마다 별도의 Spec으로 피해 적용.
+		FGameplayEffectSpecHandle Spec = MakeOutgoingGameplayEffectSpec(SkillDamageEffect, GetAbilityLevel());
+
+		if (!Spec.IsValid())
+		{
+			continue;
+		}
+
+		Spec.Data->SetSetByCallerMagnitude(CXVIGameplayTags::Data_Damage, Damage);
+
+		if (bCannotBeDodged)
+		{
+			Spec.Data->AddDynamicAssetTag(CXVIGameplayTags::Damage_CannotBeDodged);
+		}
+
+		if (AbilityData->AttackTargetMode == ECXAttackTargetMode::AllOpponents)
+		{
+			Spec.Data->AddDynamicAssetTag(CXVIGameplayTags::Damage_CannotBeParried);
+		}
+
+		UE_LOG(LogTemp, Display,
+			TEXT("[공격] %s -> %s: %d타, 기본 배율 %.2f, "
+				"저스트 %s, 저스트 배율 %.2f, 요청 데미지: %.1f"),
+			*Attacker->GetName(),
+			*Target->GetName(),
+			HitNumber,
+			BaseMultiplier,
+			bJustTimingSuccess ? TEXT("성공") : TEXT("실패"),
+			JustMultiplier,
+			Damage);
+
+		SourceASC->ApplyGameplayEffectSpecToTarget(
+			*Spec.Data.Get(),
+			TargetASC);
+	}
 }
 
 bool UCXGameplayAbilityCombatBase::RegisterHitEventTask()

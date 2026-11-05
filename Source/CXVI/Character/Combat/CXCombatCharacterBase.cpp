@@ -7,7 +7,7 @@
 
 #include "CXVI/AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
 #include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
-
+#include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -72,6 +72,17 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 
 	AIControllerClass = ACXCombatAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+}
+
+bool ACXCombatCharacterBase::CanSelectedAttackBeParried() const
+{
+	const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec();
+
+	const UCXGameplayAbilityCombatBase* AttackAbility = Spec
+		? Cast<UCXGameplayAbilityCombatBase>(Spec->Ability)
+		: nullptr;
+
+	return !AttackAbility || AttackAbility->GetAttackTargetMode() != ECXAttackTargetMode::AllOpponents;
 }
 
 // Called when the game starts or when spawned
@@ -493,6 +504,15 @@ bool ACXCombatCharacterBase::ParryAbility()
 {
 	if (!IsValid(ASC) || !bIsCharacterAlive)
 	{
+		return false;
+	}
+
+	if (!CanParryIncomingAttack())
+	{
+		UE_LOG(LogTemp, Display,
+			TEXT("[패링] %s: 이번 공격은 패링할 수 없습니다."),
+			*GetName());
+
 		return false;
 	}
 

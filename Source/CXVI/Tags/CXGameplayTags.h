@@ -73,6 +73,7 @@ namespace CXVIGameplayTags
 
 	// Damage Type
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_CannotBeDodged);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_CannotBeParried);
 	
 	//Item
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Type_Potion);
