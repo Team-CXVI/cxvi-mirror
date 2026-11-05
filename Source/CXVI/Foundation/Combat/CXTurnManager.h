@@ -35,6 +35,10 @@ struct FTurnOrder
 	// 시간과 속도가 같을 때 사용할 순서
 	UPROPERTY()
 	int32 RegistrationOrder = 0;
+
+	// 0은 선공팀의 첫 행동, 1은 후공팀의 첫 행동, 2는 일반 행동
+	UPROPERTY()
+	int32 FirstTurnPriority = 2;
 };
 
 
@@ -52,7 +56,8 @@ public:
 	// 배틀 시작 
 	void StartBattle(
 		TArray<TObjectPtr<ACXCombatCharacterBase>> Players, 
-		TArray<TObjectPtr<ACXCombatCharacterBase>> Enemies
+		TArray<TObjectPtr<ACXCombatCharacterBase>> Enemies,
+		bool bIsPlayerAttack
 	);
 
 	// 인풋모드 변경알림 델리게이트
@@ -170,6 +175,7 @@ private:
 
 	// 현재 턴이 시작된 전투상의 시간
 	// 실제 플레이 시간이나 애니메이션 재생 시간과는 별개
+	// 양 팀의 첫 행동 동안은 0을 유지해 다음 행동을 같은 기준에서 예약
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	float CurrentCombatTime = 0.f;
 

@@ -142,6 +142,7 @@ bool UCXCombatScene::StartBattle(const FCXSceneContext& InContext)
 	Setup.CommandPawn = CommandPawn;
 	Setup.Players = CombatArena->GetPlayers();
 	Setup.Enemies = CombatArena->GetEnemies();
+	Setup.bIsPlayerAttack = Params->bIsPlayerAttack;
 
 	return CombatManager->BeginBattle(Setup);
 }

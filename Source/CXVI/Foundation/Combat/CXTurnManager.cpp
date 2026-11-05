@@ -19,6 +19,12 @@ namespace
 	{
 		bool operator()(const FTurnOrder& Left, const FTurnOrder& Right) const
 		{
+
+			if (Left.FirstTurnPriority != Right.FirstTurnPriority)
+			{
+				return Left.FirstTurnPriority < Right.FirstTurnPriority;
+			}
+
 			// 행동 시간이 빠른 캐릭터 우선
 			if (Left.NextActionTime != Right.NextActionTime)
 			{
@@ -41,7 +47,7 @@ UCXTurnManager::UCXTurnManager()
 {
 }
 
-void UCXTurnManager::StartBattle(TArray<TObjectPtr<ACXCombatCharacterBase>> Players, TArray<TObjectPtr<ACXCombatCharacterBase>> Enemies)
+void UCXTurnManager::StartBattle(TArray<TObjectPtr<ACXCombatCharacterBase>> Players, TArray<TObjectPtr<ACXCombatCharacterBase>> Enemies, bool bIsPlayerAttack)
 {
 	ResetBattle();
 
@@ -56,8 +62,9 @@ void UCXTurnManager::StartBattle(TArray<TObjectPtr<ACXCombatCharacterBase>> Play
 		FTurnOrder TurnOrder;
 		TurnOrder.Character = Players[Index];
 		TurnOrder.CombatSpeed = FMath::Max(Players[Index]->GetCombatSpeed(), 1.f);
-		TurnOrder.NextActionTime = BaseActionCost / TurnOrder.CombatSpeed;
+		TurnOrder.NextActionTime = 0.f;
 		TurnOrder.RegistrationOrder = TurnOrderQueue.Num();
+		TurnOrder.FirstTurnPriority = bIsPlayerAttack ? 0 : 1;
 
 		PlayerCharacters.Add(Players[Index]);
 		BindTurnResponseDelegate(Players[Index]);
@@ -74,8 +81,9 @@ void UCXTurnManager::StartBattle(TArray<TObjectPtr<ACXCombatCharacterBase>> Play
 		FTurnOrder TurnOrder;
 		TurnOrder.Character = Enemies[Index];
 		TurnOrder.CombatSpeed = FMath::Max(Enemies[Index]->GetCombatSpeed(), 1.f);
-		TurnOrder.NextActionTime = BaseActionCost / TurnOrder.CombatSpeed;
+		TurnOrder.NextActionTime = 0.f;
 		TurnOrder.RegistrationOrder = TurnOrderQueue.Num();
+		TurnOrder.FirstTurnPriority = bIsPlayerAttack ? 1 : 0;
 
 		EnemyCharacters.Add(Enemies[Index]);
 		BindTurnResponseDelegate(Enemies[Index]);
@@ -177,6 +185,12 @@ void UCXTurnManager::FindNextPlayer()
 
 		if (!Character->GetIsCharacterAlive())
 		{
+			// 첫 행동 전에 사망한 캐릭터는 부활해도 첫 행동 우선권을 받지 않음
+			if (NextTurn.FirstTurnPriority < 2)
+			{
+				NextTurn.FirstTurnPriority = 2;
+				NextTurn.NextActionTime = CurrentCombatTime + BaseActionCost / NextTurn.CombatSpeed;
+			}
 			SkippedTurns.Add(NextTurn);
 			continue;
 		}
@@ -184,12 +198,14 @@ void UCXTurnManager::FindNextPlayer()
 		CurrentTurnOrder = NextTurn;
 		CurrentTurnPlayer = Character;
 
-		// 선택된 턴의 예정시간까지 전투시간 진행
+		// 양 팀의 첫 행동은 공통 기준 시간 0에서 처리하고, 일반 턴부터 시간을 진행
 		// 과거 시간이 남아 있어도 전투 시간이 뒤로 가지 않도록 제한
-		CurrentCombatTime = FMath::Max(CurrentCombatTime, NextTurn.NextActionTime);
+		if (CurrentTurnOrder.FirstTurnPriority == 2)
+		{
+			CurrentCombatTime = FMath::Max(CurrentCombatTime, NextTurn.NextActionTime);
 
-		CurrentTurnOrder.NextActionTime = CurrentCombatTime;
-
+			CurrentTurnOrder.NextActionTime = CurrentCombatTime;
+		}
 		break;
 
 	}
@@ -244,8 +260,9 @@ void UCXTurnManager::CompleteTurn()
 	// 이번턴 종료 시점의 속도로 다음 행동 간격 계산.
 	CurrentTurnOrder.CombatSpeed = FMath::Max(CurrentTurnPlayer->GetCombatSpeed(), 1.f);
 
-	// 현재 전투 시간을 기준으로 다음 행동 예약
+	// 첫 행동은 모두 공통 기준 시간 0에서, 이후에는 현재 전투 시간에서 예약
 	CurrentTurnOrder.NextActionTime = CurrentCombatTime + BaseActionCost / CurrentTurnOrder.CombatSpeed;
+	CurrentTurnOrder.FirstTurnPriority = 2;
 
 	// 현재 턴을 다시 대기 큐에 삽입
 	TurnOrderQueue.HeapPush(CurrentTurnOrder, FTurnOrderPriority{});
@@ -927,7 +944,7 @@ void UCXTurnManager::RefreshUpcomingTurns()
 		// 현재 행동자는 대기 큐에 없으므로 다음 행동을 임시 큐에 예약
 		FTurnOrder NextCurrentTurn = CurrentTurnOrder;
 		NextCurrentTurn.NextActionTime = PreviewTime + BaseActionCost / NextCurrentTurn.CombatSpeed;
-
+		NextCurrentTurn.FirstTurnPriority = 2;
 		PreviewQueue.HeapPush(NextCurrentTurn, FTurnOrderPriority{});
 	}
 
@@ -948,10 +965,13 @@ void UCXTurnManager::RefreshUpcomingTurns()
 
 		UpcomingTurns.Emplace(Character);
 
-		// 방금 예측한 턴까지 임시 시간을 진행하고 이후 행동을 예약
-		PreviewTime = FMath::Max(PreviewTime, NextTurn.NextActionTime);
-		NextTurn.NextActionTime =
-			PreviewTime + BaseActionCost / NextTurn.CombatSpeed;
+		// 실제 턴과 동일하게 양 팀의 첫 행동 동안은 임시 시간도 진행하지 않음
+		if (NextTurn.FirstTurnPriority == 2)
+		{
+			PreviewTime = FMath::Max(PreviewTime, NextTurn.NextActionTime);
+		}
+		NextTurn.NextActionTime = PreviewTime + BaseActionCost / NextTurn.CombatSpeed;
+		NextTurn.FirstTurnPriority = 2;
 
 		PreviewQueue.HeapPush(NextTurn, FTurnOrderPriority{});
 	}

@@ -311,7 +311,7 @@ bool UCXCombatManagerSubsystem::BeginBattle(const FCXBattleSetup& InSetup)
 
 	// StartBattle 안에서 입력 모드 변경 / 종료가 바로 일어날 수 있으므로 먼저 상태 변경
 	CombatState = ECXCombatState::InBattle;
-	TurnManager->StartBattle(InSetup.Players, InSetup.Enemies);
+	TurnManager->StartBattle(InSetup.Players, InSetup.Enemies, InSetup.bIsPlayerAttack);
 
 	return true;
 }
