@@ -25,7 +25,12 @@ public:
 protected:
 	virtual void PostInitializeComponents() override;
 
+	virtual void SelectActionPhase() override;
 	virtual void SelectTargetPhase() override;
+
+	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const override;
+
+	virtual bool ExecuteCombatAbility() override;
 
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
@@ -33,6 +38,8 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Focus")
 	TObjectPtr<class USceneComponent> EnemyTargetFocusPoint;
+
+	
 
 private:
 	FCXInitialAttributes InitialAttributes;

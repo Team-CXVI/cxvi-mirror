@@ -448,6 +448,36 @@ bool ACXCombatCharacterPlayer::ActionPhase()
 	return true;
 }
 
+//bool ACXCombatCharacterPlayer::ShouldApproachTarget() const
+//{
+//	const FCXActionSelection& Action = GetPendingAction();
+//
+//	if (Action.Type == ECXActionType::Skill)
+//	{
+//		if (const FGameplayAbilitySpec* Spec = FindPreparedSkillSpec(Action.SlotIndex))
+//		{
+//			if (const auto* Skill = Cast<UCXGameplayAbilityCombatBase>(Spec->Ability))
+//			{
+//				return Skill->ShouldApproachTarget();
+//			}
+//		}
+//	}
+//
+//	return Super::ShouldApproachTarget();
+//}
+
+const FGameplayAbilitySpec* ACXCombatCharacterPlayer::GetSelectedAttackSpec() const
+{
+	const FCXActionSelection& Action = GetPendingAction();
+
+	if (Action.Type == ECXActionType::Skill)
+	{
+		return FindPreparedSkillSpec(Action.SlotIndex);
+	}
+
+	return nullptr;
+}
+
 const FGameplayAbilitySpec* ACXCombatCharacterPlayer::FindPreparedSkillSpec(int32 SlotIndex) const
 {
 	const FGameplayAbilitySpecHandle* Handle = PreparedSkillHandles.Find(SlotIndex);

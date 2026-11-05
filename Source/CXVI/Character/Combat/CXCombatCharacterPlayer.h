@@ -64,6 +64,12 @@ protected:
 	virtual void SelectTargetPhase() override;
 	virtual bool ActionPhase() override;
 
+	// 원거리 공격 판단
+	//virtual bool ShouldApproachTarget() const override;
+
+	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const override;
+
+
 private:
 	const FGameplayAbilitySpec* FindPreparedSkillSpec(int32 SlotIndex) const;
 
