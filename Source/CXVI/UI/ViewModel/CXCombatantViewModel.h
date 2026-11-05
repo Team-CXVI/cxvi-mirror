@@ -23,6 +23,8 @@ public:
 
 	void Unbind();
 
+	void SetDisplayName(const FText& InDisplayName);
+
 	float GetHealth() const { return Health; }
 	float GetMaxHealth() const { return MaxHealth; }
 	float GetAP() const { return AP; }
@@ -60,6 +62,10 @@ private:
 
 	UPROPERTY(BlueprintReadOnly, FieldNotify, Category = "CXVI|Combat", meta = (AllowPrivateAccess = true))
 	float MaxAP = 0.f;
+
+	// 보스 HP UI 이름 표시용. 파티 칸에서는 채우지 않음
+	UPROPERTY(BlueprintReadOnly, FieldNotify, Category = "CXVI|Combat", meta = (AllowPrivateAccess = true))
+	FText DisplayName;
 
 	TWeakObjectPtr<UAbilitySystemComponent> BoundASC;
 

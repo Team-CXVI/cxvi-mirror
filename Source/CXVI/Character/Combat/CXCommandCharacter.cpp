@@ -662,9 +662,13 @@ void ACXCommandCharacter::HandleCommandRequest(const FGameplayTag& InChannel, co
 
 void ACXCommandCharacter::NotifyCommandAvailability()
 {
+	const ACXCombatCharacterPlayer* Player = CommandCharacter.Get();
+
+	// 조준 중에는 턴 넘기기 / 도망을 막아 조준 상태로 턴이 끝나지 않게 함
 	const bool bAvailable = CombatInputMode == ECXCombatInputMode::Command
 		&& MenuState != ECommandMenuState::TargetSelect
-		&& CommandCharacter.IsValid();
+		&& IsValid(Player)
+		&& !Player->GetIsAimMode();
 
 	// 행동 / 스킬 메뉴 전환에서는 bAvailable이 그대로라 아래 중복 검사보다 먼저 호출
 	NotifyCommandMenu();

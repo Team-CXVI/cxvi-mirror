@@ -104,6 +104,14 @@ struct CXVI_API FCXCombatSpawnEntry
 
 	UPROPERTY()
 	FName SkillRowPrefix = NAME_None;
+
+	// 적 전용. UCXEnemyDefinition에서 복사
+	UPROPERTY()
+	bool bIsBoss = false;
+
+	// 적 전용. UCXEnemyDefinition에서 복사
+	UPROPERTY()
+	FText DisplayName;
 };
 
 // 필드 -> 전투 (FCXSceneContext Payload)

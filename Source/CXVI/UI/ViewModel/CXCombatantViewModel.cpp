@@ -54,6 +54,11 @@ void UCXCombatantViewModel::Unbind()
 	BoundASC.Reset();
 }
 
+void UCXCombatantViewModel::SetDisplayName(const FText& InDisplayName)
+{
+	UE_MVVM_SET_PROPERTY_VALUE(DisplayName, InDisplayName);
+}
+
 FText UCXCombatantViewModel::GetHealthText() const
 {
 	return FText::Format(INVTEXT("{0} / {1}"), FText::AsNumber(FMath::RoundToInt(Health)), FText::AsNumber(FMath::RoundToInt(MaxHealth)));

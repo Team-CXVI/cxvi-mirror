@@ -15,6 +15,7 @@
 #include "UI/Combat/CXCombatDefeatWidget.h"
 #include "UI/CXUIManagerSubsystem.h"
 #include "UI/CXUISettings.h"
+#include "Character/Combat/CXCombatCharacterEnemy.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatScene)
 
@@ -121,9 +122,20 @@ bool UCXCombatScene::StartBattle(const FCXSceneContext& InContext)
 	}
 	Arena = CombatArena;
 
+	// 전투 HUD의 보스 HP UI는 1마리만 표시
+	const ACXCombatCharacterEnemy* Boss = nullptr;
+	for (const ACXCombatCharacterBase* Enemy : CombatArena->GetEnemies())
+	{
+		const ACXCombatCharacterEnemy* EnemyCharacter = Cast<ACXCombatCharacterEnemy>(Enemy);
+		if (EnemyCharacter && EnemyCharacter->IsBoss())
+		{
+			Boss = EnemyCharacter;
+			break;
+		}
+	}
+
 	// 전투원들의 ViewModel을 생성
-	// TODO : 보스몬스터가 추가 되면 2번째 인자에 추가
-	CombatViewModel->SetCombatants(CombatArena->GetPlayers(), /*Boss*/nullptr);
+	CombatViewModel->SetCombatants(CombatArena->GetPlayers(), Boss);
 
 	FCXBattleSetup Setup;
 	Setup.Arena = CombatArena;
