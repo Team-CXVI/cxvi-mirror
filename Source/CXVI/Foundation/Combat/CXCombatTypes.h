@@ -163,4 +163,9 @@ public:
 
 	UPROPERTY()
 	TArray<TObjectPtr<ACXCombatCharacterBase>> Enemies;
+
+
+	// 플레이어 선공 변수
+	UPROPERTY()
+	bool bIsPlayerAttack = false;
 };
