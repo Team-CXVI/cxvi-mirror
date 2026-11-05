@@ -149,20 +149,29 @@ public:
 	bool bAvailable = false;
 };
 
-/** Message.Combat.CommandMenuChanged 채널 메시지 (커맨드 캐릭터 -> UI). 값이 바뀔 때만 전송 */
+/**
+ * Message.Combat.CommandMenuChanged 채널 메시지 (커맨드 캐릭터 -> UI). 값이 바뀔 때만 전송
+ * - 메뉴 상태만 전달. 표시 여부는 받는 쪽에서 판단
+ */
 USTRUCT()
 struct CXVI_API FCXCombatCommandMenuMessage
 {
 	GENERATED_BODY()
 
 public:
-	// 내 턴의 메뉴 선택 중이고 조준 모드가 아닐 때 true
+	// 내 턴에 커맨드 입력 중일 때 true. false면 아래 값은 현재 메뉴를 나타내지 않음
 	UPROPERTY()
-	bool bVisible = false;
+	bool bMenuActive = false;
 
 	UPROPERTY()
 	ECommandMenuState MenuState = ECommandMenuState::ActionMenu;
 
 	UPROPERTY()
+	bool bAimMode = false;
+
+	UPROPERTY()
 	TWeakObjectPtr<ACXCombatCharacterPlayer> CommandCharacter;
+
+	// 현재 선택한 행동
+	FCXActionSelection Selection;
 };
