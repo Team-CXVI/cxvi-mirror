@@ -31,6 +31,11 @@ float UCXGameplayAbilityCombatBase::GetAPCost() const
 	return AbilityData ? AbilityData->APCost : 0.f;
 }
 
+bool UCXGameplayAbilityCombatBase::ShouldApproachTarget() const
+{
+	return AbilityData ? AbilityData->bShouldApproach : true;
+}
+
 void UCXGameplayAbilityCombatBase::ApplyCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo) const
 {
 	if (!IsValid(AbilityData) || !ActorInfo)

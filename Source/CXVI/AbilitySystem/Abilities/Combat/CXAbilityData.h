@@ -33,6 +33,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Cost")
 	float APCost = 0.f;
 
+	// true면 대상에게 접근한 뒤 시전하고, false면 제자리에서 시전한다.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	bool bShouldApproach = true;
+
 	UPROPERTY(EditDefaultsOnly, Category = "JustTiming")
 	ECXJustTimingType JustTimingType = ECXJustTimingType::None;
 

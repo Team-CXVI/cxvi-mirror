@@ -6,6 +6,7 @@
 #include "CXVI/Tags/CXGameplayTags.h"
 
 #include "CXVI/AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
+#include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 
 
 #include "AI/Combat/CXCombatAIController.h"
@@ -16,6 +17,7 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
 #include "GameplayEffect.h"
+//#include "GameplayAbilitySpec.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterBase)
 
@@ -668,6 +670,19 @@ bool ACXCombatCharacterBase::TryStartCombatAbility(FGameplayAbilitySpecHandle Ha
 	return true;
 }
 
+bool ACXCombatCharacterBase::ShouldApproachTarget() const
+{
+	if (const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec())
+	{
+		if (const auto* Skill = Cast<UCXGameplayAbilityCombatBase>(Spec->Ability))
+		{
+			return Skill->ShouldApproachTarget();
+		}
+	}
+
+	return true;
+}
+
 FOnTurnPhaseFinished& ACXCombatCharacterBase::GetPhaseFinishedDelegate()
 {
 	return PhaseFinishedEvent;
@@ -721,6 +736,7 @@ void ACXCombatCharacterBase::SelectActionPhase()
 	// 선택지를 선택하는 곳
 	// 적을 공격, 아군을 힐, 건너뛰기, 도망, 자유공격
 	// 단일공격시 매니저에게 적 배열을 받아와야함
+
 	SavedMessage.Character = this;
 	SavedMessage.MessageType = ECXCombatMessageType::EnemyTargetsRequest;
 	CombatMessageResponse(SavedMessage);

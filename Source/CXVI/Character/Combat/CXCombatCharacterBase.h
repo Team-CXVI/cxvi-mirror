@@ -14,6 +14,8 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCombatAbilityFinished, bool);
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCanStartReturnPhase, bool);
 
+struct FGameplayAbilitySpec;
+
 UCLASS()
 class CXVI_API ACXCombatCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICXCombatMessageInterface
 {
@@ -97,15 +99,15 @@ protected:
 	void TeleportToAttackLocation();
 	void ReturnToOriginLocation();
 
-
+	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const
+	{
+		return nullptr;
+	}
 
 	bool TryStartCombatAbility(FGameplayAbilitySpecHandle Handle);
 
-	virtual bool ShouldApproachTarget() const
-	{
-		// 근접공격은 true 원거리는 false 일단 근접공격만하도록
-		return true;
-	}
+	virtual bool ShouldApproachTarget() const;
+	
 
 	void ProcessMessage(const ECXCombatPhase& CurPhase);
 
@@ -123,6 +125,8 @@ protected:
 
 private:
 	void TryGainBasicAttackMana();
+
+	
 	
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "GAS")
@@ -159,6 +163,8 @@ protected:
 	FTransform OriginTransform;
 	TWeakObjectPtr<APawn> CurrentTargetPawn;
 	TWeakObjectPtr<ACXCombatCharacterBase> CounterAttackTarget;
+
+	FGameplayAbilitySpecHandle SelectedAttackHandle;
 
 	// 어빌리티 초기화 플래그
 	bool bIsInitializedAbility = false;

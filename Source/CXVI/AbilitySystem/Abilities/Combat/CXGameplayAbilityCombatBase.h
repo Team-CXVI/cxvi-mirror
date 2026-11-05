@@ -20,6 +20,8 @@ public:
 
 	float GetAPCost() const;
 
+	bool ShouldApproachTarget() const;
+
 	virtual void ApplyCost(const FGameplayAbilitySpecHandle Handle,
 		const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo
