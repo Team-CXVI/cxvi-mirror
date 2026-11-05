@@ -6,6 +6,7 @@
 #include "Character/Combat/CXCombatCharacterEnemy.h"
 #include "Character/Combat/CXCombatCharacterPlayer.h"
 #include "Actor/Combat/CXCombatMenuCameraData.h"
+#include "UI/Combat/CXCombatCommandMenuComponent.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/ArrowComponent.h"
@@ -27,6 +28,9 @@ ACXCombatArena::ACXCombatArena()
 	BattleCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("BattleCamera"));
 	BattleCamera->SetupAttachment(RootComponent);
 	BattleCamera->SetRelativeLocationAndRotation(FVector(-850.f, 0.f, 400.f), FRotator(-30.f, 0.f, 0.f));
+
+	CommandMenu = CreateDefaultSubobject<UCXCombatCommandMenuComponent>(TEXT("CommandMenu"));
+	CommandMenu->SetupAttachment(RootComponent);
 
 	for (int32 Index = 0; Index < MaxSlot; ++Index)
 	{

@@ -27,6 +27,7 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_TurnOrderChanged, "Message.Combat.TurnOrderChanged", "전투 턴 순서 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandRequest, "Message.Combat.CommandRequest", "전투 HUD의 커맨드 실행 요청 (UI -> 커맨드 캐릭터)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandAvailabilityChanged, "Message.Combat.CommandAvailabilityChanged", "커맨드 입력 가능 여부 변경 (UI 갱신용)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandMenuChanged, "Message.Combat.CommandMenuChanged", "전투 Command Menu 표시 상태 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_PartyChanged, "Message.UserData.PartyChanged", "파티 데이터 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_InventoryChanged, "Message.UserData.InventoryChanged", "인벤토리 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_RequestAutoSave, "Message.UserData.RequestAutoSave", "자동 저장 요청 (데이터 반영이 끝난 뒤 방송)");
