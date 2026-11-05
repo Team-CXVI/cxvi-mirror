@@ -530,28 +530,78 @@ bool ACXCombatCharacterPlayer::UseItem(FName ItemId, ACXCombatCharacterBase* Tar
 		return false;
 	}
 
-	const float Ratio = ItemRow->RecoveryValues[RecoveryIndex];
-	if (!FMath::IsFinite(Ratio) || Ratio <= 0.f || Ratio > 1.f)
+	//const float Ratio = ItemRow->RecoveryValues[RecoveryIndex];
+	//if (!FMath::IsFinite(Ratio) || Ratio <= 0.f || Ratio > 1.f)
+	//{
+	//	return false;
+	//}
+
+	//const auto* TargetAttributes = TargetASC->GetSet<UCXCombatAttributeSetBase>();
+
+	//if (!TargetAttributes)
+	//{
+	//	return false;
+	//}
+
+	//if (TargetAttributes->GetHealth() >= TargetAttributes->GetMaxHealth())
+	//{
+	//	UE_LOG(LogTemp, Display, TEXT("[아이템] 이미 최대 체력입니다."));
+
+	//	return false;
+	//}
+
+	//// 회복 대상의 최대 HP를 기준으로 계산한다.
+	//const float HealAmount = TargetAttributes->GetMaxHealth() * Ratio;
+
+	const float RecoveryValue = ItemRow->RecoveryValues[RecoveryIndex];
+
+	if (!FMath::IsFinite(RecoveryValue) || RecoveryValue <= 0.f)
 	{
 		return false;
 	}
 
-	const auto* TargetAttributes = TargetASC->GetSet<UCXCombatAttributeSetBase>();
+	const auto* TargetAttributes = TargetASC->GetSet<UCXCombatPlayerAttributeSet>();
 
 	if (!TargetAttributes)
 	{
 		return false;
 	}
 
-	if (TargetAttributes->GetHealth() >= TargetAttributes->GetMaxHealth())
-	{
-		UE_LOG(LogTemp, Display, TEXT("[아이템] 이미 최대 체력입니다."));
+	float RecoveryAmount = 0.f;
 
+	if (ItemRow->ItemType.MatchesTagExact(CXVIGameplayTags::Item_Type_HealingTint))
+	{
+		// HP회복량은 최대 HP에 대한 비율이다.
+		if (RecoveryValue > 1.f)
+		{
+			return false;
+		}
+
+		if (TargetAttributes->GetHealth() >= TargetAttributes->GetMaxHealth())
+		{
+			UE_LOG(LogTemp, Display, TEXT("[아이템] 이미 최대 체력입니다."));
+
+			return false;
+		}
+
+		RecoveryAmount = TargetAttributes->GetMaxHealth() * RecoveryValue;
+	}
+	else if (ItemRow->ItemType.MatchesTagExact(CXVIGameplayTags::Item_Type_EnergyTint))
+	{
+		// AP회복량은 정수 값.
+		if (TargetAttributes->GetAP() >= TargetAttributes->GetMaxAP())
+		{
+			UE_LOG(LogTemp, Display, TEXT("[아이템] 이미 최대 AP입니다."));
+
+			return false;
+		}
+
+		RecoveryAmount = RecoveryValue;
+	}
+	else
+	{
 		return false;
 	}
-
-	// 회복 대상의 최대 HP를 기준으로 계산한다.
-	const float HealAmount = TargetAttributes->GetMaxHealth() * Ratio;
 
 	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
 	Context.AddSourceObject(this);
@@ -563,7 +613,7 @@ bool ACXCombatCharacterPlayer::UseItem(FName ItemId, ACXCombatCharacterBase* Tar
 		return false;
 	}
 
-	Spec.Data->SetSetByCallerMagnitude(CXVIGameplayTags::Data_ItemRecovery, HealAmount);
+	Spec.Data->SetSetByCallerMagnitude(CXVIGameplayTags::Data_ItemRecovery, RecoveryAmount);
 
 	// 수량 변경 메시지에서 같은 사용요청이 들어와도 중복 실행을 막는다.
 	TGuardValue<bool> UseGuard(bUsingItem, true);
@@ -593,7 +643,7 @@ bool ACXCombatCharacterPlayer::UseItem(FName ItemId, ACXCombatCharacterBase* Tar
 	}
 
 	UE_LOG(LogTemp, Display, TEXT("[아이템] %s -> %s, 요청 회복량 %.1f"),
-		*ItemId.ToString(), *GetNameSafe(Target), HealAmount);
+		*ItemId.ToString(), *GetNameSafe(Target), RecoveryAmount);
 
 	EndTurnPhase();
 

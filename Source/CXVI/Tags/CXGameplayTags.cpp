@@ -61,4 +61,7 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_CannotBeDodged, "Damage.CannotBeDodged", "회피할 수 없는 피해");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_Potion, "Item.Type.Potion", "포션 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_HealingTint, "Item.Type.HealingTint", "체력회복 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_EnergyTint, "Item.Type.EnergyTint", "AP회복 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_ReviveTint, "Item.Type.ReviveTint", "소생 아이템 타입");
 }

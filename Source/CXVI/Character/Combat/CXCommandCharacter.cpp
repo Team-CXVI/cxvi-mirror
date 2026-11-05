@@ -392,7 +392,7 @@ void ACXCommandCharacter::HandleInputSlot1()
 
 		SavedSelection.Clear();
 		SavedSelection.Type = ECXActionType::Item;
-		SavedSelection.ItemId = TEXT("Potion");
+		SavedSelection.ItemId = TEXT("HealingTint");
 		SavedSelection.TargetTeam = ECXTargetTeam::Player;
 
 		SubmitActionToPlayer(SavedSelection);
@@ -430,7 +430,12 @@ void ACXCommandCharacter::HandleInputSlot2()
 	case ECommandMenuState::ItemMenu:
 	{
 		UE_LOG(LogTemp, Display, TEXT("2번 아이템 선택"));
-		
+		SavedSelection.Clear();
+		SavedSelection.Type = ECXActionType::Item;
+		SavedSelection.ItemId = TEXT("EnergyTint");
+		SavedSelection.TargetTeam = ECXTargetTeam::Player;
+
+		SubmitActionToPlayer(SavedSelection);
 		return;
 	}
 	}
