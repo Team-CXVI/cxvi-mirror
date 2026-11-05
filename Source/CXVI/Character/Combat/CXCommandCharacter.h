@@ -76,6 +76,9 @@ private:
 	// 커맨드 입력 가능 여부가 바뀌면 Message.Combat.CommandAvailabilityChanged 전송
 	void NotifyCommandAvailability();
 
+	// 메뉴 표시 상태가 바뀌면 Message.Combat.CommandMenuChanged 전송
+	void NotifyCommandMenu(bool bInCommandAvailable);
+
 	void SubmitActionToPlayer(const FCXActionSelection& Selection);
 
 	void OnAimModeInput();
@@ -167,4 +170,8 @@ private:
 	// 마지막으로 전송한 커맨드 입력 가능 여부
 	bool bCommandAvailable = false;
 
+	// 마지막으로 전송한 Command Menu 상태
+	bool bCommandMenuVisible = false;
+	ECommandMenuState LastCommandMenuState = ECommandMenuState::ActionMenu;
+	TWeakObjectPtr<class ACXCombatCharacterPlayer> LastCommandMenuCharacter;
 };
