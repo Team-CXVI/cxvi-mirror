@@ -11,6 +11,7 @@
 
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/WidgetComponent.h"
 #include "AbilitySystemComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterEnemy)
@@ -76,6 +77,12 @@ void ACXCombatCharacterEnemy::PostInitializeComponents()
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	GetMesh()->SetCollisionResponseToAllChannels(ECR_Ignore);
 	GetMesh()->SetCollisionResponseToChannel(CX_TRACE_COMBAT_AIM, ECR_Block);
+
+	// 보스 HP는 전투 HUD에서 표시
+	if (bIsBoss)
+	{
+		HpBar->SetVisibility(false);
+	}
 }
 
 void ACXCombatCharacterEnemy::SelectTargetPhase()

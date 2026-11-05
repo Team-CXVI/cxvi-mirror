@@ -22,6 +22,12 @@ public:
 
 	void SetInitialAttributes(const FCXInitialAttributes& InAttributes) { InitialAttributes = InAttributes; }
 
+	void SetIsBoss(bool bInIsBoss) { bIsBoss = bInIsBoss; }
+	void SetEnemyDisplayName(const FText& InDisplayName) { EnemyDisplayName = InDisplayName; }
+
+	FORCEINLINE bool IsBoss() const { return bIsBoss; }
+	FORCEINLINE const FText& GetEnemyDisplayName() const { return EnemyDisplayName; }
+
 protected:
 	virtual void PostInitializeComponents() override;
 
@@ -37,5 +43,8 @@ protected:
 private:
 	FCXInitialAttributes InitialAttributes;
 
-	
+	// 보스는 머리 위 HpBar 대신 전투 HUD의 보스 HP UI로 표시
+	bool bIsBoss = false;
+
+	FText EnemyDisplayName;
 };
