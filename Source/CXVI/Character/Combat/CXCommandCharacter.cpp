@@ -321,6 +321,14 @@ void ACXCommandCharacter::HandleInputConfirm()
 			return;
 		}
 
+		if (SavedSelection.Type == ECXActionType::Item)
+		{
+			ACXCombatCharacterBase* Target = Cast<ACXCombatCharacterBase>(TargetCandidates[SelectedTargetIndex].Get());
+
+			Player->UseItem(SavedSelection.ItemId, Target);
+			return;
+		}
+
 		Player->SubmitTarget(TargetCandidates[SelectedTargetIndex].Get());
 		break;
 	}
@@ -381,6 +389,13 @@ void ACXCommandCharacter::HandleInputSlot1()
 	case ECommandMenuState::ItemMenu:
 	{
 		UE_LOG(LogTemp, Display, TEXT("1번아이템 선택"));
+
+		SavedSelection.Clear();
+		SavedSelection.Type = ECXActionType::Item;
+		SavedSelection.ItemId = TEXT("HealingTint");
+		SavedSelection.TargetTeam = ECXTargetTeam::Player;
+
+		SubmitActionToPlayer(SavedSelection);
 		return;
 	}
 	}
@@ -415,7 +430,12 @@ void ACXCommandCharacter::HandleInputSlot2()
 	case ECommandMenuState::ItemMenu:
 	{
 		UE_LOG(LogTemp, Display, TEXT("2번 아이템 선택"));
-		
+		SavedSelection.Clear();
+		SavedSelection.Type = ECXActionType::Item;
+		SavedSelection.ItemId = TEXT("EnergyTint");
+		SavedSelection.TargetTeam = ECXTargetTeam::Player;
+
+		SubmitActionToPlayer(SavedSelection);
 		return;
 	}
 	}

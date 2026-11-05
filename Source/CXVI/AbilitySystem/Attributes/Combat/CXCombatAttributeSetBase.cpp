@@ -102,6 +102,10 @@ void UCXCombatAttributeSetBase::PostGameplayEffectExecute(const FGameplayEffectM
 			OnOutOfHealth.Broadcast(Instigator);
 		}
 	}
+	else if (Data.EvaluatedData.Attribute == GetHealthAttribute())
+	{
+		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+	}
 
 }
 

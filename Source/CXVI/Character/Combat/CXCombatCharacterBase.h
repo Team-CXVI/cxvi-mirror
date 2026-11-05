@@ -149,6 +149,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Mana")
 	TSubclassOf<class UGameplayEffect> BasicAttackManaGainEffect;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Focus")
+	TObjectPtr<class USceneComponent> TargetFocusPoint;
+
 protected:
 	// 페이즈 끝남 델리게이트
 	FOnTurnPhaseFinished PhaseFinishedEvent;

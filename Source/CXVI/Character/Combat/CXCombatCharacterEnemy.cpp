@@ -36,10 +36,7 @@ ACXCombatCharacterEnemy::ACXCombatCharacterEnemy()
 	AttributeSet = CreateDefaultSubobject<UCXCombatEnemyAttributeSet>(TEXT("AttributeSet"));
 	ASC->AddAttributeSetSubobject<UCXCombatEnemyAttributeSet>(AttributeSet);
 
-	EnemyTargetFocusPoint = CreateDefaultSubobject<USceneComponent>(TEXT("EnemyTargetFocusPoint"));
-	EnemyTargetFocusPoint->SetupAttachment(RootComponent);
-	EnemyTargetFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
-	EnemyTargetFocusPoint->ComponentTags.AddUnique(FName(TEXT("TargetSelectFocus")));
+
 
 	
 	//CharacterAttributeSet = AttributeSet;
