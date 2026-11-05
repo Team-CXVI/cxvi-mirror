@@ -23,6 +23,8 @@ void UCXCombatCommandMenuComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	InitTransform = GetRelativeTransform();
+
 	// 메시지를 받기 전까지 숨김
 	SetVisibility(false);
 
@@ -59,7 +61,7 @@ void UCXCombatCommandMenuComponent::HandleCommandMenuChanged(const FGameplayTag&
 	FTransform CharacterOrigin = CommandCharacter->GetOriginTransform();
 	CharacterOrigin.SetScale3D(FVector::OneVector);
 
-	SetWorldTransform(*Placement * CharacterOrigin);
+	SetWorldTransform(InitTransform * *Placement * CharacterOrigin);
 	MenuWidget->SetCommandMenu(InMessage.MenuState, CommandCharacter);
 	SetVisibility(true);
 }

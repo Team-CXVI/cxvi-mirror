@@ -40,4 +40,6 @@ private:
 	TMap<ECommandMenuState, FTransform> MenuPlacements;
 
 	FCXGameplayMessageListenerHandle CommandMenuListener;
+
+	FTransform InitTransform;
 };
