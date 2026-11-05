@@ -52,6 +52,7 @@ public:
 
 	const float* FindPreparedSkillAPCost(FGameplayAbilitySpecHandle Handle) const { return PreparedSkillAPCosts.Find(Handle); }
 
+	bool UseItem(FName ItemId, ACXCombatCharacterBase* Target);
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -68,6 +69,8 @@ protected:
 	//virtual bool ShouldApproachTarget() const override;
 
 	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const override;
+
+	
 
 
 private:
@@ -105,10 +108,11 @@ protected:
 	TObjectPtr<class USceneComponent> AttackingFocus;
 
 
-
-
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Item")
+	TMap<FName, TSubclassOf<class UGameplayEffect>> ItemEffects;
 
 private:
+	bool bUsingItem = false;
 
 	bool bIsAimMode = false;
 
@@ -118,4 +122,5 @@ private:
 
 	TMap<int32, FGameplayAbilitySpecHandle> PreparedSkillHandles;
 	TMap<FGameplayAbilitySpecHandle, float> PreparedSkillAPCosts;
+
 };

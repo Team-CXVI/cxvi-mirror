@@ -11,7 +11,11 @@
 #include "Foundation/GameplayData/CXGameplayDataSubsystem.h"
 #include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
+#include "Foundation/UserData/CXUserDataSubsystem.h"
+#include "AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
 
+#include "GameplayEffect.h"
+#include "Templates/UnrealTemplate.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Camera/CameraComponent.h"
 #include "AbilitySystemComponent.h"
@@ -476,6 +480,125 @@ const FGameplayAbilitySpec* ACXCombatCharacterPlayer::GetSelectedAttackSpec() co
 	}
 
 	return nullptr;
+}
+
+bool ACXCombatCharacterPlayer::UseItem(FName ItemId, ACXCombatCharacterBase* Target)
+{
+	if (bUsingItem || !HasAuthority() || !GetIsTurn()
+		|| SavedMessage.Phase != ECXCombatPhase::SelectTargetPhase
+		|| GetPendingAction().Type != ECXActionType::Item
+		|| GetPendingAction().ItemId != ItemId)
+	{
+		return false;
+	}
+
+	auto* Ally = Cast<ACXCombatCharacterPlayer>(Target);
+	if (!IsValid(Ally) || !Ally->GetIsCharacterAlive())
+	{
+		return false;
+	}
+
+	const bool bCandidate = GetTargetCandidates().ContainsByPredicate(
+		[Target](const TWeakObjectPtr<APawn>& Candidate)
+		{
+			return Candidate.Get() == Target;
+		}
+	);
+
+	if (!bCandidate)
+	{
+		return false;
+	}
+
+	UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this);
+	UAbilitySystemComponent* TargetASC = Target->GetAbilitySystemComponent();
+	const TSubclassOf<UGameplayEffect>* EffectClass = ItemEffects.Find(ItemId);
+
+	if (!IsValid(UserData) || !IsValid(ASC) || !IsValid(TargetASC) ||
+		!EffectClass || !EffectClass->Get() || !UCXGameplayDataSubsystem::HasInstance(this))
+	{
+		return false;
+	}
+
+	const FCXItemRow* ItemRow = UCXGameplayDataSubsystem::Get(this).FindItemRow(ItemId);
+
+	constexpr int32 ItemLevel = 1;
+	const int32 RecoveryIndex = ItemLevel - 1;
+
+	if (!ItemRow || !ItemRow->RecoveryValues.IsValidIndex(RecoveryIndex))
+	{
+		return false;
+	}
+
+	const float Ratio = ItemRow->RecoveryValues[RecoveryIndex];
+	if (!FMath::IsFinite(Ratio) || Ratio <= 0.f || Ratio > 1.f)
+	{
+		return false;
+	}
+
+	const auto* TargetAttributes = TargetASC->GetSet<UCXCombatAttributeSetBase>();
+
+	if (!TargetAttributes)
+	{
+		return false;
+	}
+
+	if (TargetAttributes->GetHealth() >= TargetAttributes->GetMaxHealth())
+	{
+		UE_LOG(LogTemp, Display, TEXT("[아이템] 이미 최대 체력입니다."));
+
+		return false;
+	}
+
+	// 회복 대상의 최대 HP를 기준으로 계산한다.
+	const float HealAmount = TargetAttributes->GetMaxHealth() * Ratio;
+
+	FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+	Context.AddSourceObject(this);
+
+	FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(*EffectClass, 1.f, Context);
+
+	if (!Spec.IsValid())
+	{
+		return false;
+	}
+
+	Spec.Data->SetSetByCallerMagnitude(CXVIGameplayTags::Data_ItemRecovery, HealAmount);
+
+	// 수량 변경 메시지에서 같은 사용요청이 들어와도 중복 실행을 막는다.
+	TGuardValue<bool> UseGuard(bUsingItem, true);
+
+	if (!UserData->RemoveItem(ItemId, 1))
+	{
+		UE_LOG(LogTemp, Display, TEXT("[아이템] 보유 수량이 부족합니다."));
+
+		return false;
+	}
+
+	// 수량 변경 알림 이후에도 사용 주체와 대상이 유효한지 확인한다.
+	if (!IsValid(ASC) || !IsValid(TargetASC))
+	{
+		UserData->AddItem(ItemId, 1);
+		
+		return false;
+	}
+
+	const FActiveGameplayEffectHandle AppliedEffect = ASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+
+	if (!AppliedEffect.WasSuccessfullyApplied())
+	{
+		UserData->AddItem(ItemId, 1);
+
+		return false;
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("[아이템] %s -> %s, 요청 회복량 %.1f"),
+		*ItemId.ToString(), *GetNameSafe(Target), HealAmount);
+
+	EndTurnPhase();
+
+	return true;
+
 }
 
 const FGameplayAbilitySpec* ACXCombatCharacterPlayer::FindPreparedSkillSpec(int32 SlotIndex) const

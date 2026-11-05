@@ -33,6 +33,11 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 	//GetCapsuleComponent()->SetCollisionProfileName(TEXT(""));
 
+	TargetFocusPoint = CreateDefaultSubobject<USceneComponent>(TEXT("TargetFocusPoint"));
+	TargetFocusPoint->SetupAttachment(RootComponent);
+	TargetFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
+	TargetFocusPoint->ComponentTags.AddUnique(FName(TEXT("TargetSelectFocus")));
+
 	// Movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
