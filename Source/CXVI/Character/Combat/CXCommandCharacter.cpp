@@ -646,6 +646,9 @@ void ACXCommandCharacter::NotifyCommandAvailability()
 		&& MenuState != ECommandMenuState::TargetSelect
 		&& CommandCharacter.IsValid();
 
+	// 행동 / 스킬 메뉴 전환에서는 bAvailable이 그대로라 아래 중복 검사보다 먼저 호출
+	NotifyCommandMenu(bAvailable);
+
 	if (bCommandAvailable == bAvailable)
 	{
 		return;
@@ -659,6 +662,33 @@ void ACXCommandCharacter::NotifyCommandAvailability()
 		Message.bAvailable = bAvailable;
 
 		UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_CommandAvailabilityChanged, Message);
+	}
+}
+
+void ACXCommandCharacter::NotifyCommandMenu(bool bInCommandAvailable)
+{
+	ACXCombatCharacterPlayer* Player = CommandCharacter.Get();
+	const bool bVisible = bInCommandAvailable && IsValid(Player) && !Player->GetIsAimMode();
+
+	// 숨겨진 상태끼리는 메뉴 상태나 캐릭터가 달라도 화면 변화가 없음
+	if (bVisible == bCommandMenuVisible
+		&& (!bVisible || (MenuState == LastCommandMenuState && Player == LastCommandMenuCharacter.Get())))
+	{
+		return;
+	}
+
+	bCommandMenuVisible = bVisible;
+	LastCommandMenuState = MenuState;
+	LastCommandMenuCharacter = Player;
+
+	if (UCXGameplayMessageSubsystem::HasInstance(this))
+	{
+		FCXCombatCommandMenuMessage Message;
+		Message.bVisible = bVisible;
+		Message.MenuState = MenuState;
+		Message.CommandCharacter = Player;
+
+		UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_CommandMenuChanged, Message);
 	}
 }
 
@@ -700,6 +730,9 @@ void ACXCommandCharacter::OnAimModeInput()
 	if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
 	{
 		CombatManager->RequestToggleAimCamera(CommandCharacter.Get());
+
+		// 조준 모드에서는 메뉴를 숨김
+		NotifyCommandAvailability();
 	}
 }
 
