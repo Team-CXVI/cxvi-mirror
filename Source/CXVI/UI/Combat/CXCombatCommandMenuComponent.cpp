@@ -1,0 +1,65 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "UI/Combat/CXCombatCommandMenuComponent.h"
+
+#include "Character/Combat/CXCombatCharacterPlayer.h"
+#include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
+#include "Tags/CXGameplayTags.h"
+#include "UI/CXUIManagerSubsystem.h"
+#include "UI/Combat/CXCombatCommandMenuWidget.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCommandMenuComponent)
+
+UCXCombatCommandMenuComponent::UCXCombatCommandMenuComponent()
+{
+	SetWidgetSpace(EWidgetSpace::World);
+	SetBlendMode(EWidgetBlendMode::Transparent);
+	SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SetGenerateOverlapEvents(false);
+}
+
+void UCXCombatCommandMenuComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// 메시지를 받기 전까지 숨김
+	SetVisibility(false);
+
+	CommandMenuListener = UCXGameplayMessageSubsystem::Get(this).RegisterListener(CXVIGameplayTags::Message_Combat_CommandMenuChanged, this, &ThisClass::HandleCommandMenuChanged);
+}
+
+void UCXCombatCommandMenuComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	CommandMenuListener.Unregister();
+
+	Super::EndPlay(EndPlayReason);
+}
+
+void UCXCombatCommandMenuComponent::HandleCommandMenuChanged(const FGameplayTag& InChannel, const FCXCombatCommandMenuMessage& InMessage)
+{
+	const ACXCombatCharacterPlayer* CommandCharacter = InMessage.CommandCharacter.Get();
+	if (!InMessage.bVisible || !IsValid(CommandCharacter))
+	{
+		SetVisibility(false);
+		return;
+	}
+
+	const FTransform* Placement = MenuPlacements.Find(InMessage.MenuState);
+	UCXCombatCommandMenuWidget* MenuWidget = Cast<UCXCombatCommandMenuWidget>(GetUserWidgetObject());
+	if (!Placement || !IsValid(MenuWidget))
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[Command Menu] 표시 실패. 배치값=%d, 위젯=%d (BP_CombatArena의 Menu Placements, Widget Class 확인)"),
+			Placement != nullptr, IsValid(MenuWidget));
+		SetVisibility(false);
+		return;
+	}
+
+	// 캐릭터 스케일이 메뉴 크기에 영향을 주지 않도록 위치와 방향만 사용
+	FTransform CharacterOrigin = CommandCharacter->GetOriginTransform();
+	CharacterOrigin.SetScale3D(FVector::OneVector);
+
+	SetWorldTransform(*Placement * CharacterOrigin);
+	MenuWidget->SetCommandMenu(InMessage.MenuState, CommandCharacter);
+	SetVisibility(true);
+}
