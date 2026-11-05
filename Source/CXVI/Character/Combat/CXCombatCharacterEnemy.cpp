@@ -7,6 +7,8 @@
 #include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
+#include "Tags/CXGameplayTags.h"
+
 #include "Foundation/Combat/CXCollisionChannels.h"
 
 #include "Components/CapsuleComponent.h"
@@ -35,10 +37,7 @@ ACXCombatCharacterEnemy::ACXCombatCharacterEnemy()
 	AttributeSet = CreateDefaultSubobject<UCXCombatEnemyAttributeSet>(TEXT("AttributeSet"));
 	ASC->AddAttributeSetSubobject<UCXCombatEnemyAttributeSet>(AttributeSet);
 
-	EnemyTargetFocusPoint = CreateDefaultSubobject<USceneComponent>(TEXT("EnemyTargetFocusPoint"));
-	EnemyTargetFocusPoint->SetupAttachment(RootComponent);
-	EnemyTargetFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
-	EnemyTargetFocusPoint->ComponentTags.AddUnique(FName(TEXT("TargetSelectFocus")));
+
 
 	
 	//CharacterAttributeSet = AttributeSet;
@@ -85,6 +84,46 @@ void ACXCombatCharacterEnemy::PostInitializeComponents()
 	}
 }
 
+void ACXCombatCharacterEnemy::SelectActionPhase()
+{
+	FScopedAbilityListLock AbilityListLock(*ASC);
+
+	FGameplayTagContainer AttackTags;
+	AttackTags.AddTag(CXVIGameplayTags::Ability_Basic_Attack);
+
+	TArray<FGameplayAbilitySpec*> MatchingAbilities;
+
+	ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(
+		AttackTags,
+		MatchingAbilities,
+		false
+	);
+
+	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
+	{
+		if (!Spec || !Spec->Ability)
+		{
+			continue;
+		}
+
+		if (Spec->IsActive())
+		{
+			continue;
+		}
+
+		// 캐릭터당 하나의 행동만 실행.
+		if (ExecutingCombatAbility.IsValid())
+		{
+			return;
+		}
+
+		SelectedAttackHandle = Spec->Handle;
+
+		Super::SelectActionPhase();
+		return;
+	}
+}
+
 void ACXCombatCharacterEnemy::SelectTargetPhase()
 {
 	// 이전 페이즈에서 누군가를 선택해야하는 선택지를 골랐을경우
@@ -123,4 +162,20 @@ void ACXCombatCharacterEnemy::SelectTargetPhase()
 	SavedMessage.Character = this;
 	SavedMessage.MessageType = ECXCombatMessageType::None;
 	CombatMessageResponse(SavedMessage);
+}
+
+const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() const
+{
+
+	if (!IsValid(ASC) || !SelectedAttackHandle.IsValid())
+	{
+		return nullptr;
+	}
+
+	return ASC->FindAbilitySpecFromHandle(SelectedAttackHandle);
+}
+
+bool ACXCombatCharacterEnemy::ExecuteCombatAbility()
+{
+	return TryStartCombatAbility(SelectedAttackHandle);
 }
