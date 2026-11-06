@@ -90,6 +90,8 @@ protected:
 
 	virtual FOnTurnPhaseFinished& GetPhaseFinishedDelegate() override;
 
+	virtual void StartDodgeMontage() {}
+	virtual void StartHitReactMontage() {}
 	// Inherited via IAbilitySystemInterface
 	
 	UFUNCTION(BlueprintImplementableEvent)

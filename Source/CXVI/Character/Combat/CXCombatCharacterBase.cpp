@@ -235,6 +235,8 @@ void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InD
 
 	BroadcastDamageResult(InDamageData.Instigator, InDamageData.bIsCritical ? ECXDamageResult::Critical : ECXDamageResult::Hit, InDamageData.Amount);
 
+	StartHitReactMontage();
+
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InDamageData.Instigator);
 
 	// this는 본인이 치고 본인이 맞은 경우는 제거
@@ -273,6 +275,7 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 void ACXCombatCharacterBase::HandleDodgeSucceeded(AActor* InInstigator)
 {
 	BroadcastDamageResult(InInstigator, ECXDamageResult::Dodged, 0.f);
+	StartDodgeMontage();
 }
 
 void ACXCombatCharacterBase::BroadcastDamageResult(AActor* InInstigator, ECXDamageResult InResult, float InAmount) const
