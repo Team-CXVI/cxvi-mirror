@@ -7,6 +7,7 @@
 #include "Character/Combat/CXCombatCharacterPlayer.h"
 #include "Actor/Combat/CXCombatMenuCameraData.h"
 #include "UI/Combat/CXCombatCommandMenuComponent.h"
+#include "UI/Combat/CXDamageNumberComponent.h"
 
 #include "Components/SceneComponent.h"
 #include "Components/ArrowComponent.h"
@@ -31,6 +32,8 @@ ACXCombatArena::ACXCombatArena()
 
 	CommandMenu = CreateDefaultSubobject<UCXCombatCommandMenuComponent>(TEXT("CommandMenu"));
 	CommandMenu->SetupAttachment(RootComponent);
+
+	DamageNumber = CreateDefaultSubobject<UCXDamageNumberComponent>(TEXT("DamageNumber"));
 
 	for (int32 Index = 0; Index < MaxSlot; ++Index)
 	{
