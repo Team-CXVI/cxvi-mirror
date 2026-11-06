@@ -12,6 +12,7 @@ class UCXEnemyDefinition;
 /**
  * 
  */
+class UAnimMontage;
 UCLASS()
 class CXVI_API ACXCombatCharacterEnemy : public ACXCombatCharacterBase
 {
@@ -42,7 +43,14 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
 	TObjectPtr<class UCXCombatEnemyAttributeSet> AttributeSet;
 
+	virtual void StartDodgeMontage() override;
+	virtual void StartHitReactMontage() override;
 	
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
+	TObjectPtr<UAnimMontage> DodgeMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
+	TObjectPtr<UAnimMontage> HitReactMontage;
 
 	
 
@@ -53,4 +61,6 @@ private:
 	bool bIsBoss = false;
 
 	FText EnemyDisplayName;
+
+	
 };
