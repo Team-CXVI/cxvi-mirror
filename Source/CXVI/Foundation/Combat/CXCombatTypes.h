@@ -89,8 +89,9 @@ struct CXVI_API FCXCombatSpawnEntry
 {
 	GENERATED_BODY()
 
+	// 경로만 담음. 전투 Scene 전환의 LoadAssets 단계(화면이 가려진 뒤)에서 비동기 로드되고, 스폰 시 Get()으로 사용
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
-	TSubclassOf<ACXCombatCharacterBase> CharacterClass;
+	TSoftClassPtr<ACXCombatCharacterBase> CharacterClass;
 
 	//// 스탯과 경험치의 출처. 클래스를 직접 지정 테스트에는 비어있을수 있다,.
 	//UPROPERTY(BlueprintReadOnly, Category = "Combat")
