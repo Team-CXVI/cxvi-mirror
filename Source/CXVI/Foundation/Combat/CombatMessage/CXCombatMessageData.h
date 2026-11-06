@@ -6,6 +6,7 @@
 #include "CXCombatMessageData.generated.h"
 
 class ACXCombatCharacterPlayer;
+class UCXJustTimingComponent;
 
 UENUM()
 enum class ECXCombatPhase : uint8
@@ -218,4 +219,52 @@ public:
 	// 계산된 최종 피해 (OnDamageApplied와 같은 값). Dodged / Parried면 0
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	float Amount = 0.f;
+};
+
+/** 저스트 타이밍 판정 구간 이벤트 종류 */
+UENUM(BlueprintType)
+enum class ECXJustTimingEvent : uint8
+{
+	Opened,		// 판정 구간 시작
+	Succeeded,	// 성공 구간 안에서 입력
+	Failed,		// 성공 구간 밖 입력 / 미입력으로 구간 종료 / 결과 없이 판정 기록 제거
+	Cleared		// 결과 없이 취소 (어빌리티 시작 / 종료 / 중단 시 ResetTiming)
+};
+
+/**
+ * Message.Combat.JustTiming 채널 메시지 (UCXJustTimingComponent -> UI 등)
+ * - 구간 하나 = Source + HitNumber + TimingIndex
+ * - Opened : SuccessStartRatio / SuccessEndRatio 사용
+ * - Succeeded / Failed : Progress 사용 (결과가 정해진 순간의 진행도)
+ * - 진행 중 진행도는 Source->GetWindowProgress로 조회
+ */
+USTRUCT(BlueprintType)
+struct CXVI_API FCXJustTimingMessage
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	ECXJustTimingEvent Event = ECXJustTimingEvent::Opened;
+
+	// 판정 구간을 가진 컴포넌트 (구간 구분 / 진행도 조회용)
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TWeakObjectPtr<UCXJustTimingComponent> Source;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	int32 HitNumber = INDEX_NONE;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	int32 TimingIndex = INDEX_NONE;
+
+	// 성공 구간 (0 ~ 1)
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	float SuccessStartRatio = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	float SuccessEndRatio = 1.f;
+
+	// 결과가 정해진 순간의 진행도 (0 ~ 1)
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	float Progress = 0.f;
 };
