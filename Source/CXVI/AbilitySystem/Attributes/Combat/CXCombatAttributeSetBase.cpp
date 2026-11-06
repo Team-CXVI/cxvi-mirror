@@ -70,13 +70,14 @@ void UCXCombatAttributeSetBase::PostGameplayEffectExecute(const FGameplayEffectM
 			return;
 		}
 
-
+		// 회피 / 패링 성공 알림은 TryAvoidDamage 안에서 각 델리게이트로 전달
 		if (TryAvoidDamage(Data, IncomingDamage))
 		{
 			return;
 		}
 
-		const float FinalDamage = CalculateFinalDamage(Data, IncomingDamage);
+		bool bIsCritical = false;
+		const float FinalDamage = CalculateFinalDamage(Data, IncomingDamage, bIsCritical);
 
 		if (FinalDamage <= 0.f)
 		{
@@ -85,17 +86,17 @@ void UCXCombatAttributeSetBase::PostGameplayEffectExecute(const FGameplayEffectM
 
 		const float OldHealth = GetHealth();
 		SetHealth(FMath::Clamp(OldHealth - FinalDamage, 0.f, GetMaxHealth()));
-
-		const float AppliedDamage = FMath::Max(0.f, OldHealth - GetHealth());
-
 		AActor* Instigator = Data.EffectSpec.GetEffectContext().GetInstigator();
 
-		UE_LOG(LogTemp, Display, TEXT("%s 피격 : 계산 피해 %.1f / 실제 체력 감소 %.1f"), *GetNameSafe(GetOwningActor()), FinalDamage, AppliedDamage);
+		FCXDamageAppliedData DamageData;
+		DamageData.Instigator = Instigator;
+		DamageData.Amount = FinalDamage;
+		DamageData.bIsCritical = bIsCritical;
 
-		if (AppliedDamage > 0.f)
-		{
-			OnDamageApplied.Broadcast(Instigator, AppliedDamage);
-		}
+		OnDamageApplied.Broadcast(DamageData);
+
+		const float AppliedDamage = FMath::Max(0.f, OldHealth - GetHealth());
+		UE_LOG(LogTemp, Display, TEXT("%s 피격 : 계산 피해 %.1f%s / 실제 체력 감소 %.1f"), *GetNameSafe(GetOwningActor()), FinalDamage, bIsCritical ? TEXT(" (치명타)") : TEXT(""), AppliedDamage);
 
 		if (OldHealth > 0.f && GetHealth() <= 0.f)
 		{
@@ -114,33 +115,32 @@ bool UCXCombatAttributeSetBase::TryAvoidDamage(const FGameplayEffectModCallbackD
 	return false;
 }
 
-float UCXCombatAttributeSetBase::CalculateFinalDamage(const FGameplayEffectModCallbackData& Data, float IncomingDamage) const
+float UCXCombatAttributeSetBase::CalculateFinalDamage(const FGameplayEffectModCallbackData& Data, float IncomingDamage, bool& bOutCritical) const
 {
+	bOutCritical = false;
+
 	float FinalDamage = FMath::Max(0.f, IncomingDamage);
-	
+
 	// 공격자의 치명타 확률
 	const UAbilitySystemComponent* SourceASC = Data.EffectSpec.GetEffectContext().GetOriginalInstigatorAbilitySystemComponent();
-
+	
 	const UCXCombatAttributeSetBase* SourceAttributes = SourceASC ? SourceASC->GetSet<UCXCombatAttributeSetBase>() : nullptr;
 
 	if (SourceAttributes)
 	{
 		const float TempCriticalChance = FMath::Clamp(SourceAttributes->GetCriticalChance(), 0.f, 100.f);
-
 		const bool bIsCritical = TempCriticalChance >= 100.f || (TempCriticalChance > 0.f && FMath::FRand() * 100.f < TempCriticalChance);
-
 		if (bIsCritical)
 		{
 			const float CriticalMutiplier = FMath::Max(1.f, SourceAttributes->GetCriticalDamageMultiplier());
-
 			FinalDamage *= CriticalMutiplier;
+			bOutCritical = true;
 		}
 	}
 
 	// 방어력을 반영
 	// 테스트 방어령 0 -> 원래 피해 , 100 -> 피해 절반
 	const float TargetDefense = FMath::Max(0.f, GetDefense());
-
 	FinalDamage *= 100.f / (100.f + TargetDefense);
 
 	return FMath::Max(0.f, FinalDamage);
