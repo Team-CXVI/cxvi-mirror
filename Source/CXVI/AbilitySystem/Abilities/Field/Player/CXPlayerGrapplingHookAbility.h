@@ -11,6 +11,9 @@
 class AActor;
 class ACXFieldPlayerCharacter;
 class UAnimMontage;
+class UNiagaraSystem;
+class UNiagaraComponent;
+class UCameraComponent;
 
 UENUM(BlueprintType)
 enum class ECXGrapplingPhase :uint8
@@ -88,6 +91,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Grappling",meta=(ClampMin="0.1"))
 	float GrapplingTimeOut = 8.0f;
 
+	void StartFOVBlend(float TargetFOV, float Duration);
+	void TickFOVBlend();
+
 protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grappling")
@@ -130,5 +136,100 @@ protected:
 
 	// 착지 대기로 몽타주를 멈췄는지.
 	bool bGrapplingMontagePaused = false;
+	
+	// 나이아가라 이펙트.
+	UPROPERTY(EditDefaultsOnly, Category = "FX")
+	TObjectPtr<UNiagaraSystem> HandFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FX") 
+	TObjectPtr<UNiagaraSystem> BodyFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FX") 
+	TObjectPtr<UNiagaraSystem> LandDustFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FX") 
+	FName HandSocket = TEXT("hand_r");
+
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> HandFXComp;
+
+	// 비행 FOV
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
+	float FlightFOVAdd = 15.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
+	float FOVBlendInTime = 0.2f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
+	float FOVBlendOutTime = 0.3f;
+
+	TWeakObjectPtr<UCameraComponent> GrapplingCamera;
+	float BaseFOV = 90.0f;
+	float FOVFrom = 90.0f;
+	float FOVTo = 90.0f;
+	float FOVBlendDuration = 0.0f;
+	float FOVBlendStartTime = 0.0f;
+	bool bFOVChanged = false;
+	FTimerHandle FOVBlendTimerHandle;
+
+	// 카메라 거리 (SpringArm TargetArmLength)
+	// 팔 뻗을 때(ShowCable) 멀어짐 -> 날아갈 때 가까이 붙음 -> 비행 중 원래 거리로 복귀.
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
+	float ArmPushOutDistance = 150.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera", meta = (ClampMin = "0.01"))
+	float ArmPushOutTime = 0.25f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
+	float ArmPullInDistance = 100.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera", meta = (ClampMin = "0.01"))
+	float ArmPullInTime = 0.15f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera", meta = (ClampMin = "0.01"))
+	float ArmReturnTime = 0.4f;
+
+	// 가까이 붙을 때 최소 거리.
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera", meta = (ClampMin = "0.0"))
+	float MinArmLength = 80.0f;
+
+	TWeakObjectPtr<class USpringArmComponent> GrapplingCameraBoom;
+	float BaseArmLength = 300.0f;
+	float ArmFrom = 300.0f;
+	float ArmTo = 300.0f;
+	float ArmBlendDuration = 0.0f;
+	float ArmBlendStartTime = 0.0f;
+	bool bArmChanged = false;
+
+	// 현재 보간이 끝나면 이어서 갈 목표. (음수면 없음)
+	float ArmNextTarget = -1.0f;
+	float ArmNextDuration = 0.0f;
+	FTimerHandle ArmBlendTimerHandle;
+
+	void StartArmBlend(float TargetLength, float Duration, float NextTarget = -1.0f, float NextDuration = 0.0f);
+	void TickArmBlend();
+	void RestoreArmLength();
+
+	// 몸 방향.
+	// 사선으로 날아갈 때 몸 정면과 이동 방향이 어긋나 비틀어지지 않도록,
+	// 준비 단계에서 착지 방향으로 Yaw만 돌리고 비행 중에는 회전을 고정합니다.
+	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Rotation", meta = (ClampMin = "0.01"))
+	float FaceGoalTime = 0.15f;
+
+	FQuat FaceFromRot = FQuat::Identity;
+	FQuat FaceToRot = FQuat::Identity;
+	float FaceStartTime = 0.0f;
+	FTimerHandle FaceGoalTimerHandle;
+
+	bool bRotationLocked = false;
+	bool bSavedOrientRotationToMovement = false;
+	bool bSavedUseControllerDesiredRotation = false;
+
+	void StartFaceGoal();
+	void TickFaceGoal();
+	void FinishFaceGoal();
+	void LockFlightRotation();
+	void RestoreFlightRotation();
+
 
 };

@@ -29,6 +29,7 @@ public class CXVI : ModuleRules
 			"Slate",
 			"SlateCore",
 			"ModelViewViewModel",
+			"Niagara",
 			// Field 기능을 위한 모듈
 			"Chooser",
 			"ProxyTable",
