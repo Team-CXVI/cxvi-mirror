@@ -1,0 +1,52 @@
+{
+  "asset": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_Terraces_Foundation",
+  "components": 114,
+  "childActors": 0,
+  "sourceBlueprints": [
+    {
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftUpperTerrace",
+      "meshCount": 94,
+      "originalLevelPivot": {
+        "x": -2375.9320131282216,
+        "y": -2040.7271804023035,
+        "z": 458.39697265625
+      }
+    },
+    {
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RightTerrace",
+      "meshCount": 11,
+      "originalLevelPivot": {
+        "x": -650.4164983575994,
+        "y": -1744.0425248579545,
+        "z": 200
+      }
+    },
+    {
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_SharedFoundation",
+      "meshCount": 9,
+      "originalLevelPivot": {
+        "x": -1603.8108859592014,
+        "y": -1486.3516777886284,
+        "z": 500
+      }
+    }
+  ],
+  "restoreTransform": {
+    "location": {
+      "x": -1102.1253662109375,
+      "y": -2370.400146484375,
+      "z": 200
+    },
+    "rotation": {
+      "pitch": 0,
+      "yaw": 0,
+      "roll": 0
+    },
+    "scale": {
+      "x": 1,
+      "y": 1,
+      "z": 1
+    }
+  },
+  "originalAssetsPreserved": true
+}
