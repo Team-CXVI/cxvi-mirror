@@ -182,3 +182,40 @@ public:
 	// 현재 선택한 행동
 	FCXActionSelection Selection;
 };
+
+/** 피해 처리 결과 종류 */
+UENUM(BlueprintType)
+enum class ECXDamageResult : uint8
+{
+	Hit,		// 피격
+	Critical,	// 치명타 피격
+	Dodged,		// 회피 성공 (피해 없음)
+	Parried		// 패링 성공 (피해 없음)
+};
+
+/**
+ * Message.Combat.DamageResult 채널 메시지 (전투 캐릭터 -> UI 등)
+ * - 결과 사실만 전달. 표시 여부와 방법은 받는 쪽에서 판단
+ * - 보내는 곳 : ACXCombatCharacterBase의 HandleDamageApplied / HandleDodgeSucceeded / HandleParrySucceeded
+ */
+USTRUCT(BlueprintType)
+struct CXVI_API FCXDamageResultMessage
+{
+	GENERATED_BODY()
+
+public:
+	// 피해를 받은(회피 / 패링한) 캐릭터
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TWeakObjectPtr<AActor> Target;
+
+	// 공격한 액터
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TWeakObjectPtr<AActor> Instigator;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	ECXDamageResult Result = ECXDamageResult::Hit;
+
+	// 계산된 최종 피해 (OnDamageApplied와 같은 값). Dodged / Parried면 0
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	float Amount = 0.f;
+};

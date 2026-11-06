@@ -8,6 +8,7 @@
 #include "CXVI/AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
 #include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 #include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
+#include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -59,6 +60,12 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	HpBar->SetDrawSize(FVector2D(150.f, 20.f));
 	HpBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	// Damage UI Widget Anchor
+	DamageNumberAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("DamageNumberAnchor"));
+	DamageNumberAnchor->SetupAttachment(RootComponent);
+	DamageNumberAnchor->SetRelativeLocation(FVector(0.f, 0.f, 70.f));
+	DamageNumberAnchor->ComponentTags.AddUnique(FName(TEXT("DamageNumberAnchor")));
+
 	// ASC
 	ASC = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("ASC"));
 
@@ -108,8 +115,9 @@ void ACXCombatCharacterBase::PostInitializeComponents()
 
 	CharacterAttributeSet->OnOutOfHealth.AddUniqueDynamic(this, &ACXCombatCharacterBase::OnOutOfHealthCpp);
 
-	//CharacterAttributeSet->OnDamageApplied.AddUObject(this, &ACXCombatCharacterBase::HandleDamageApplied);
+	CharacterAttributeSet->OnDamageApplied.AddUObject(this, &ACXCombatCharacterBase::HandleDamageApplied);
 	CharacterAttributeSet->OnParrySucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleParrySucceeded);
+	CharacterAttributeSet->OnDodgeSucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleDodgeSucceeded);
 }
 
 void ACXCombatCharacterBase::InitializeGAS()
@@ -218,14 +226,16 @@ void ACXCombatCharacterBase::OnOutOfHealthCpp(AActor* InInstigator)
 	bIsCharacterAlive = false;
 }
 
-void ACXCombatCharacterBase::HandleDamageApplied(AActor* InInstigator, float AppliedDamage)
+void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InDamageData)
 {
-	if (AppliedDamage <= 0.f)
+	if (InDamageData.Amount <= 0.f)
 	{
 		return;
 	}
 
-	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InInstigator);
+	BroadcastDamageResult(InDamageData.Instigator, InDamageData.bIsCritical ? ECXDamageResult::Critical : ECXDamageResult::Hit, InDamageData.Amount);
+
+	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InDamageData.Instigator);
 
 	// this는 본인이 치고 본인이 맞은 경우는 제거
 	if (!IsValid(Attacker) || Attacker == this)
@@ -234,7 +244,6 @@ void ACXCombatCharacterBase::HandleDamageApplied(AActor* InInstigator, float App
 	}
 
 	Attacker->TryGainBasicAttackMana();
-
 }
 
 void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
@@ -257,6 +266,24 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 	Message.MessageType = ECXCombatMessageType::ParrySucceeded;
 
 	CombatMessageResponse(Message);
+
+	BroadcastDamageResult(InInstigator, ECXDamageResult::Parried, 0.f);
+}
+
+void ACXCombatCharacterBase::HandleDodgeSucceeded(AActor* InInstigator)
+{
+	BroadcastDamageResult(InInstigator, ECXDamageResult::Dodged, 0.f);
+}
+
+void ACXCombatCharacterBase::BroadcastDamageResult(AActor* InInstigator, ECXDamageResult InResult, float InAmount) const
+{
+	FCXDamageResultMessage Message;
+	Message.Target = const_cast<ACXCombatCharacterBase*>(this);
+	Message.Instigator = InInstigator;
+	Message.Result = InResult;
+	Message.Amount = InAmount;
+
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_DamageResult, Message);
 }
 
 float ACXCombatCharacterBase::GetCombatSpeed() const
