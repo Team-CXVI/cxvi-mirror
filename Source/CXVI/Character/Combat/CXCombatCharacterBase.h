@@ -156,6 +156,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "UI")
 	TObjectPtr<class UWidgetComponent> HpBar;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
+	TObjectPtr<class USceneComponent> DamageNumberAnchor;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
 	TObjectPtr<class UCXCombatAttributeSetBase> CharacterAttributeSet;
 

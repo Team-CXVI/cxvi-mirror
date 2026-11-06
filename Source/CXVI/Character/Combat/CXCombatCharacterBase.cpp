@@ -60,6 +60,12 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	HpBar->SetDrawSize(FVector2D(150.f, 20.f));
 	HpBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
+	// Damage UI Widget Anchor
+	DamageNumberAnchor = CreateDefaultSubobject<USceneComponent>(TEXT("DamageNumberAnchor"));
+	DamageNumberAnchor->SetupAttachment(RootComponent);
+	DamageNumberAnchor->SetRelativeLocation(FVector(0.f, 0.f, 70.f));
+	DamageNumberAnchor->ComponentTags.AddUnique(FName(TEXT("DamageNumberAnchor")));
+
 	// ASC
 	ASC = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("ASC"));
 
