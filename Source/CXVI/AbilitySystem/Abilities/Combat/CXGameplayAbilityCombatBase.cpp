@@ -18,6 +18,7 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Animation/AnimMontage.h"
+#include "NiagaraSystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGameplayAbilityCombatBase)
 
@@ -124,7 +125,7 @@ void UCXGameplayAbilityCombatBase::ActivateAbility(const FGameplayAbilitySpecHan
 		Timing->ResetTiming();
 	}
 
-	Character->NotifyAttackStarted(AbilityData->HitDamageMultipilers.Num());
+	Character->NotifyAttackStarted(AbilityData->HitData.Num());
 
 
 	RegisterMontageTask();
@@ -253,11 +254,13 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 
 	const int32 HitIndex = HitNumber - 1;
 
-	if (!AbilityData->HitDamageMultipilers.IsValidIndex(HitIndex))
+	if (!AbilityData->HitData.IsValidIndex(HitIndex))
 	{
 		UE_LOG(LogTemp, Warning, TEXT("%s: %d에 대응하는 데미지 배율이 없습니다."), *GetName(), HitNumber);
 		return;
 	}
+
+	const FCXAttackHitData& CurrentHit = AbilityData->HitData[HitIndex];
 
 	if (ProcessedHitIndices.Contains(HitIndex))
 	{
@@ -291,7 +294,7 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 			UCXCombatAttributeSetBase::GetAttackPowerAttribute()));
 
 	const float BaseMultiplier =
-		FMath::Max(0.f, AbilityData->HitDamageMultipilers[HitIndex]);
+		FMath::Max(0.f, CurrentHit.DamageMultiplier);
 
 	const bool bApplyDamageBoost =
 		AbilityData->JustTimingType == ECXJustTimingType::DamageBoost &&
@@ -367,6 +370,28 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 		if (AbilityData->AttackTargetMode == ECXAttackTargetMode::AllOpponents)
 		{
 			Spec.Data->AddDynamicAssetTag(CXVIGameplayTags::Damage_CannotBeParried);
+		}
+
+		if (IsValid(CurrentHit.HitFX.Get()) &&
+			IsValid(Target) &&
+			IsValid(TargetASC))
+		{
+			FGameplayCueParameters Parameters;
+
+			// 이번 타격에 사용할 Niagara System
+			Parameters.SourceObject = CurrentHit.HitFX.Get();
+
+			// FX를 생성할 월드 위치
+			Parameters.Location = Target->GetActorLocation();
+
+			// 공격자 정보
+			Parameters.Instigator = Attacker;
+			Parameters.EffectCauser = Attacker;
+
+			TargetASC->ExecuteGameplayCue(
+				CXVIGameplayTags::GameplayCue_Combat_Hit,
+				Parameters
+			);
 		}
 
 		UE_LOG(LogTemp, Display,
