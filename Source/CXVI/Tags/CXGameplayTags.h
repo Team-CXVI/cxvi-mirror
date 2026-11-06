@@ -44,6 +44,8 @@ namespace CXVIGameplayTags
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_RequestAutoSave);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_SaveFinished);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UI_OpenScreen);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Level_Loading);
+
 
 	// Data
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Damage);

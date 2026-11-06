@@ -54,6 +54,11 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Input")
 	int32 UIMappingPriority = 100;
 	
+	// 레벨 이동의 로딩 페이즈 동안 레이아웃 위(LayoutZOrder + 1)에 표시하는 화면 (WBP_LoadingScreen)
+	// 비어 있으면 로딩 UI 없이 가려진 화면만 유지
+	UPROPERTY(Config, EditAnywhere, Category = "Loading")
+	TSoftClassPtr<class UCXLoadingScreenWidget> LoadingScreenClass;
+
 	// ShowConfirmPopup / ShowConfirmCancelPopup으로 여는 공용 팝업 (WBP_Popup)
 	UPROPERTY(Config, EditAnywhere, Category = "Popup")
 	TSoftClassPtr<class UCXPopupWidget> PopupClass;

@@ -12,6 +12,7 @@
 #include "UI/CXActivatableWidget.h"
 #include "UI/CXUITypes.h"
 #include "UI/CXPopupWidget.h"
+#include "UI/CXLoadingScreenWidget.h"
 
 #include <CommonActivatableWidget.h>
 #include <Widgets/CommonActivatableWidgetContainer.h>
@@ -77,6 +78,9 @@ void UCXUIManagerSubsystem::Deinitialize()
 	DestroyPrimaryLayout();
 	ScreenFadeListener.Unregister();
 	OpenScreenListener.Unregister();
+	LevelLoadingListener.Unregister();
+	HideLoadingScreen();
+
 	StopScreenFadeTicker();
 
 	DestroyGlobalViewModel();
@@ -372,6 +376,61 @@ void UCXUIManagerSubsystem::PushPopup(TFunctionRef<void(UCXPopupWidget&)> InSetu
 	}
 
 	PushWidgetToLayer<UCXPopupWidget>(CXVIGameplayTags::UI_Layer_Modal, PopupClass, InSetupFunc);
+}
+
+void UCXUIManagerSubsystem::HandleLevelLoading(const FGameplayTag& InChannel, const FCXLevelLoadingMessage& InMessage)
+{
+	if (InMessage.bIsLoading)
+	{
+		ShowLoadingScreen();
+	}
+	else
+	{
+		HideLoadingScreen();
+	}
+}
+
+void UCXUIManagerSubsystem::ShowLoadingScreen()
+{
+	// 맵 이동으로 뷰포트에서 빠진 이전 위젯이 남아 있을 수 있으므로 먼저 정리
+	HideLoadingScreen();
+
+	const UCXUISettings* Settings = GetDefault<UCXUISettings>();
+
+	// 지정하지 않았으면 로딩 UI 없이 가려진 화면만 유지
+	if (Settings->LoadingScreenClass.IsNull())
+	{
+		return;
+	}
+
+	const TSubclassOf<UCXLoadingScreenWidget> WidgetClass = Settings->LoadingScreenClass.LoadSynchronous();
+	if (nullptr == WidgetClass || WidgetClass->HasAnyClassFlags(CLASS_Abstract))
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("Loading Screen Class를 불러올 수 없거나 Abstract입니다. (Project Settings > Game > CXVI UI)"));
+		return;
+	}
+
+	APlayerController* PlayerController = GetLocalPlayer<ULocalPlayer>()->PlayerController;
+	if (nullptr == PlayerController)
+	{
+		return;
+	}
+
+	LoadingScreen = CreateWidget<UCXLoadingScreenWidget>(PlayerController, WidgetClass);
+	if (LoadingScreen)
+	{
+		// 레이아웃보다 위
+		LoadingScreen->AddToPlayerScreen(Settings->LayoutZOrder + 1);
+	}
+}
+
+void UCXUIManagerSubsystem::HideLoadingScreen()
+{
+	if (LoadingScreen)
+	{
+		LoadingScreen->RemoveFromParent();
+		LoadingScreen = nullptr;
+	}
 }
 
 void UCXUIManagerSubsystem::HandleScreenFade(const FGameplayTag& InChannel, const FCXScreenFadeMessage& InMessage)
