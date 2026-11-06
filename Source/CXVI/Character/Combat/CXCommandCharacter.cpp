@@ -8,13 +8,10 @@
 
 #include "Character/Combat/Components/CXJustTimingComponent.h"
 
-#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "EnhancedInputSubsystems.h"
-		 
+
 #include "EnhancedInputComponent.h"
-#include "InputMappingContext.h"
 #include "InputAction.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -69,55 +66,9 @@ void ACXCommandCharacter::SetCombatInputMode(ECXCombatInputMode NewMode)
 		}
 	}
 
+	RefreshInputModeTag();
+
 	NotifyCommandAvailability();
-
-	// 태그 부여로 다른 입력 차단
-	//UEnhancedInputLocalPlayerSubsystem* Subsystem = InputSubsystem.Get();
-	UCXInputControlSubsystem* ControlSystem = UCXInputControlSubsystem::TryGet(GetWorld());
-
-	if (!ControlSystem)
-	{
-		return;
-	}
-
-	if (ReactionModeHandle.IsValid())
-	{
-		ControlSystem->RemoveInputModeTag(ReactionModeHandle);
-	}
-
-	if (NewMode == ECXCombatInputMode::Reaction)
-	{
-		ReactionModeHandle = ControlSystem->AddInputModeTag(CXVIGameplayTags::InputMode_Combat_Reaction, "ReactionMode");
-	}
-	else
-	{
-		ControlSystem->RemoveInputModeTag(ReactionModeHandle);
-	}
-
-	//switch (NewMode)
-	//{
-	//case ECXCombatInputMode::Command:
-	//	/*Modes.AddTag(CXVIGameplayTags::InputMode_Combat_Command);*/
-	//	ActionModeHandle = ControlSystem->AddInputModeTag(CXVIGameplayTags::InputMode_Combat_Command, "CombatMode");
-	//	break;
-
-	//case ECXCombatInputMode::Reaction:
-	//	//Modes.AddTag(CXVIGameplayTags::InputMode_Combat_Reaction);
-	//	ReactionModeHandle = ControlSystem->AddInputModeTag(CXVIGameplayTags::InputMode_Combat_Reaction, "ReactionMode");
-	//	break;
-
-	//default:
-	//	// disabled에서는 둘다 태그 없음
-	//	break;
-	//}
-
-	/*if (Modes != Subsystem->GetInputMode())
-	{
-		FModifyContextOptions Options;
-		Options.bIgnoreAllPressedKeysUntilRelease = true;
-
-		Subsystem->SetInputMode(Modes, Options);
-	}*/
 }
 
 void ACXCommandCharacter::SetMenuState(ECommandMenuState NewState)
@@ -132,6 +83,7 @@ void ACXCommandCharacter::SetMenuState(ECommandMenuState NewState)
 	}
 
 	MenuState = NewState;
+	RefreshInputModeTag();
 	RefreshMenuCamera();
 	NotifyCommandAvailability();
 }
@@ -166,41 +118,18 @@ void ACXCommandCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	CommandRequestListener.Unregister();
 
-	InputSubsystem.Reset();
 	Super::EndPlay(EndPlayReason);
-}
-
-void ACXCommandCharacter::PossessedBy(AController* NewController)
-{
-	Super::PossessedBy(NewController);
-
-	InputSubsystem.Reset();
-	APlayerController* PlayerController = Cast<APlayerController>(NewController);
-	if (IsValid(PlayerController))
-	{
-		if (ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer())
-		{
-			InputSubsystem = LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
-			if (InputSubsystem.IsValid() && ActionMappingContext && ReactionMappingContext)
-			{
-				FModifyContextOptions Options;
-				Options.bIgnoreAllPressedKeysUntilRelease = true;
-
-				InputSubsystem->AddMappingContext(ActionMappingContext, 0, Options);
-				InputSubsystem->AddMappingContext(ReactionMappingContext, 1, Options);
-			}
-		}
-	}
 }
 
 void ACXCommandCharacter::UnPossessed()
 {
-	RemoveInputMappingContexts();
-	InputSubsystem.Reset();
 	CombatInputMode = ECXCombatInputMode::Disabled;
 	MenuState = ECommandMenuState::ActionMenu;
 	TargetReturnMenu = ECommandMenuState::ActionMenu;
 	SavedSelection.Clear();
+
+	// 남아 있는 입력 모드 태그 반납
+	RefreshInputModeTag();
 
 	NotifyCommandAvailability();
 
@@ -270,19 +199,53 @@ void ACXCommandCharacter::UpdateCommandCharacter()
 }
 
 
-void ACXCommandCharacter::RemoveInputMappingContexts()
+FGameplayTag ACXCommandCharacter::FindInputModeTagForCurrentState() const
 {
-	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = InputSubsystem.Get())
+	switch (CombatInputMode)
 	{
-		if (ActionMappingContext)
-		{
-			Subsystem->RemoveMappingContext(ActionMappingContext.Get());
-		}
+	case ECXCombatInputMode::Command:
+		return MenuState == ECommandMenuState::TargetSelect ? CXVIGameplayTags::InputMode_Combat_TargetSelect : CXVIGameplayTags::InputMode_Combat_Command;
 
-		if (ReactionMappingContext)
-		{
-			Subsystem->RemoveMappingContext(ReactionMappingContext.Get());
-		}
+	case ECXCombatInputMode::JustTiming:
+		return CXVIGameplayTags::InputMode_Combat_JustTiming;
+
+	case ECXCombatInputMode::Reaction:
+		return CXVIGameplayTags::InputMode_Combat_Reaction;
+
+	default:
+		return FGameplayTag();
+	}
+}
+
+void ACXCommandCharacter::RefreshInputModeTag()
+{
+	const FGameplayTag DesiredTag = FindInputModeTagForCurrentState();
+	if (DesiredTag == AppliedInputModeTag)
+	{
+		return;
+	}
+
+	UCXInputControlSubsystem* ControlSystem = UCXInputControlSubsystem::TryGet(GetWorld());
+	if (nullptr == ControlSystem)
+	{
+		return;
+	}
+
+	// 태그가 바뀌면 다음 처리 때 매핑이 재구성됨. 아직 눌려 있는 키는 새 매핑에서 뗄 때까지 무시
+	ControlSystem->RemoveInputModeTag(InputModeHandle);
+	AppliedInputModeTag = FGameplayTag();
+
+	if (!DesiredTag.IsValid())
+	{
+		return;
+	}
+
+	InputModeHandle = ControlSystem->AddInputModeTag(DesiredTag, TEXT("CombatInputMode"));
+
+	// 요청이 거부되면 다음 상태 변경 때 다시 시도
+	if (InputModeHandle.IsValid())
+	{
+		AppliedInputModeTag = DesiredTag;
 	}
 }
 
@@ -295,15 +258,6 @@ void ACXCommandCharacter::HandleInputConfirm()
 
 	switch (MenuState)
 	{
-	case ECommandMenuState::ActionMenu:
-	{
-		SavedSelection.Clear();
-		SavedSelection.Type = ECXActionType::BasicAttack;
-		SavedSelection.TargetTeam = ECXTargetTeam::Enemy;
-
-		SubmitActionToPlayer(SavedSelection);
-		break;
-	}
 	case ECommandMenuState::TargetSelect:
 	{
 		ACXCombatCharacterPlayer* Player = CommandCharacter.Get();
@@ -375,6 +329,12 @@ void ACXCommandCharacter::HandleInputSlot1()
 
 	switch (MenuState)
 	{
+	case ECommandMenuState::ActionMenu:
+	{
+		UE_LOG(LogTemp, Display, TEXT("아이템선택창"));
+		SetMenuState(ECommandMenuState::ItemMenu);
+		return;
+	}
 	case ECommandMenuState::SkillMenu:
 	{
 		UE_LOG(LogTemp, Display, TEXT("1번 스킬 선택"));
@@ -423,8 +383,8 @@ void ACXCommandCharacter::HandleInputSlot2()
 	}
 	case ECommandMenuState::ActionMenu:
 	{
-		UE_LOG(LogTemp, Display, TEXT("아이템선택창"));
-		SetMenuState(ECommandMenuState::ItemMenu);
+		UE_LOG(LogTemp, Display, TEXT("스킬선택창"));
+		SetMenuState(ECommandMenuState::SkillMenu);
 		return;
 	}
 	case ECommandMenuState::ItemMenu:
@@ -462,8 +422,11 @@ void ACXCommandCharacter::HandleInputSlot3()
 	}
 	case ECommandMenuState::ActionMenu:
 	{
-		UE_LOG(LogTemp, Display, TEXT("스킬선택창"));
-		SetMenuState(ECommandMenuState::SkillMenu);
+		SavedSelection.Clear();
+		SavedSelection.Type = ECXActionType::BasicAttack;
+		SavedSelection.TargetTeam = ECXTargetTeam::Enemy;
+
+		SubmitActionToPlayer(SavedSelection);
 		return;
 	}
 	case ECommandMenuState::ItemMenu:

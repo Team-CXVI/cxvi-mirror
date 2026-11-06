@@ -10,8 +10,10 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Combat_Dodge, "Input.Combat.Dodge", "적 공격 회피 입력");
 
 
-	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Combat_Command, "InputMode.Combat.Command", "플레이어 차례 입력모드");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Combat_Command, "InputMode.Combat.Command", "플레이어 차례 메뉴 입력모드 (행동 / 스킬 / 아이템)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Combat_Reaction, "InputMode.Combat.Reaction", "적 차례 입력모드");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Combat_TargetSelect, "InputMode.Combat.TargetSelect", "플레이어 차례 타겟 선택 입력모드");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Combat_JustTiming, "InputMode.Combat.JustTiming", "플레이어 공격 중 저스트 타이밍 입력모드");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(InputMode_Block_All, "InputMode.Block.All", "플레이어 게임 입력 전체 차단 (프로젝트 기본 Input Mode Query를 쓰는 IMC 제외)");
 
 
