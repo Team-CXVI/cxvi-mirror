@@ -11,6 +11,7 @@
 #include <Kismet/GameplayStatics.h>
 #include <Camera/PlayerCameraManager.h>
 #include <TimerManager.h>
+#include <Engine/AssetManager.h>
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXSceneSubsystem)
 
@@ -53,6 +54,13 @@ void UCXSceneSubsystem::Deinitialize()
 		CurrentScene->RemoveInputMappings();
 	}
 
+	// 진행 중인 에셋 로드 취소 (완료 콜백이 오지 않도록)
+	if (Transition.AssetLoadHandle.IsValid())
+	{
+		Transition.AssetLoadHandle->CancelHandle();
+	}
+	bIsWaitingAssets = false;
+
 	Transition = FCXSceneTransition();
 	bIsTransitioning = false;
 	PendingLevels.Reset();
@@ -90,6 +98,7 @@ bool UCXSceneSubsystem::PushScene(UCXSceneDefinition* InDefinition, const FCXSce
 		Transition.Steps.Add(ECXSceneTransitionStep::FadeOut);
 	}
 	Transition.Steps.Append({
+		ECXSceneTransitionStep::LoadAssets,
 		ECXSceneTransitionStep::ShowIncomingLevels,
 		ECXSceneTransitionStep::SuspendOutgoing,
 		ECXSceneTransitionStep::PushIncoming,
@@ -130,6 +139,7 @@ bool UCXSceneSubsystem::PopScene(const FCXSceneContext& InResultContext)
 	Transition.FadeColor = Outgoing->Definition->FadeColor;
 	Transition.Steps = {
 		ECXSceneTransitionStep::FadeOut,
+		ECXSceneTransitionStep::LoadAssets,
 		ECXSceneTransitionStep::ExitOutgoing,
 		ECXSceneTransitionStep::PopOutgoing,
 		ECXSceneTransitionStep::ResolveLevels,
@@ -254,6 +264,11 @@ bool UCXSceneSubsystem::ExecuteStep(ECXSceneTransitionStep InStep)
 			return StartFade(true, T.FadeOutDuration, T.FadeColor);
 		}
 
+		case ECXSceneTransitionStep::LoadAssets:
+		{
+			return StartAssetLoad(T.Context.AssetsToLoad);
+		}
+
 		case ECXSceneTransitionStep::ShowIncomingLevels:
 		{
 			TMap<FSoftObjectPath, ECXSublevelTarget> Targets;
@@ -359,6 +374,7 @@ const TCHAR* UCXSceneSubsystem::StepToString(ECXSceneTransitionStep InStep)
 	switch (InStep)
 	{
 	case ECXSceneTransitionStep::FadeOut:            return TEXT("FadeOut");
+	case ECXSceneTransitionStep::LoadAssets:         return TEXT("LoadAssets");
 	case ECXSceneTransitionStep::ShowIncomingLevels: return TEXT("ShowIncomingLevels");
 	case ECXSceneTransitionStep::SuspendOutgoing:    return TEXT("SuspendOutgoing");
 	case ECXSceneTransitionStep::PushIncoming:       return TEXT("PushIncoming");
@@ -546,4 +562,46 @@ bool UCXSceneSubsystem::StartFade(bool bInFadeOut, float InDuration, const FLine
 	GetWorld()->GetTimerManager().SetTimer(FadeHandle, this, &UCXSceneSubsystem::RunNextStep, InDuration, false);
 
 	return true;
+}
+
+bool UCXSceneSubsystem::StartAssetLoad(const TArray<FSoftObjectPath>& InAssets)
+{
+	if (InAssets.IsEmpty())
+	{
+		return false;
+	}
+
+	// 요청 안에서 완료 콜백이 바로 불려도(이미 로드됨) 무시되도록 대기 상태는 요청 뒤에 켬
+	bIsWaitingAssets = false;
+	AssetLoadStartTime = FPlatformTime::Seconds();
+
+	Transition.AssetLoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+		InAssets, FStreamableDelegate::CreateUObject(this, &ThisClass::HandleAssetsLoaded));
+
+	// 유효한 경로가 없거나 이미 전부 로드된 상태면 대기 없이 다음 단계
+	if (!Transition.AssetLoadHandle.IsValid() || Transition.AssetLoadHandle->HasLoadCompleted())
+	{
+		return false;
+	}
+
+	UE_LOG(LogCXScene, Log, TEXT("Scene assets load started: %d"), InAssets.Num());
+
+	bIsWaitingAssets = true;
+	return true;
+}
+
+void UCXSceneSubsystem::HandleAssetsLoaded()
+{
+	// 요청 안에서 바로 불린 경우 / 취소된 전환
+	if (!bIsWaitingAssets)
+	{
+		return;
+	}
+
+	bIsWaitingAssets = false;
+
+	UE_LOG(LogCXScene, Log, TEXT("Scene assets loaded: %d (%.2fs)"),
+		Transition.Context.AssetsToLoad.Num(), FPlatformTime::Seconds() - AssetLoadStartTime);
+
+	RunNextStep();
 }
