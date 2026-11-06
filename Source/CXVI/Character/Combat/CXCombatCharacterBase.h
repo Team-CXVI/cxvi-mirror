@@ -64,16 +64,23 @@ public:
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
 	FORCEINLINE void SetDoingAction(bool NewValue) { bDoingAction = NewValue; }
 	FORCEINLINE bool GetIsDefenseTarget() const { return bIsDefenseTarget; }
-	FORCEINLINE void SetIsDefenseTarget(bool NewValue) { bIsDefenseTarget = NewValue; }
+	FORCEINLINE void SetIsDefenseTarget(bool NewValue, bool bAllowParry = true) { bIsDefenseTarget = NewValue; bCanParryIncomingAttack = NewValue && bAllowParry; }
 	FORCEINLINE bool GetCounterAttackPending() const { return bCounterAttackPending; }
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
+	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
+
+
 
 	FORCEINLINE FPrimaryAssetId GetCharacterId() const { return CharacterId; }
+	FORCEINLINE const TArray<TWeakObjectPtr<ACXCombatCharacterBase>>& GetSelectedCombatTargets() const { return SelectedCombatTargets; }
 
 	float GetCombatSpeed() const;
 
 	APawn* GetSelectedCombatTarget() const { return CurrentTargetPawn.Get(); }
+
+	// 현재 선택한 공격이 패링 가능한 공격인지 확인.
+	bool CanSelectedAttackBeParried() const;
 
 protected:
 	// Called when the game starts or when spawned
@@ -165,6 +172,11 @@ protected:
 
 	FTransform OriginTransform;
 	TWeakObjectPtr<APawn> CurrentTargetPawn;
+
+	// 이번 행동에서 실제로 효과를 적용할 대상들.
+	UPROPERTY(Transient)
+	TArray<TWeakObjectPtr<ACXCombatCharacterBase>> SelectedCombatTargets;
+
 	TWeakObjectPtr<ACXCombatCharacterBase> CounterAttackTarget;
 
 	FGameplayAbilitySpecHandle SelectedAttackHandle;
@@ -189,6 +201,8 @@ protected:
 	bool bCounterAttackPending = false;
 
 	bool bWaitingForReturn = false;
+
+	bool bCanParryIncomingAttack = false;
 
 protected:
 	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")

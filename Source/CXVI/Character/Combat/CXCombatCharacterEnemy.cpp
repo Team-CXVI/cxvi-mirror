@@ -6,6 +6,8 @@
 #include "CXVI/AbilitySystem/Attributes/Combat/CXCombatEnemyAttributeSet.h"
 #include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
+#include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
+#include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 
 #include "Tags/CXGameplayTags.h"
 
@@ -126,42 +128,80 @@ void ACXCombatCharacterEnemy::SelectActionPhase()
 
 void ACXCombatCharacterEnemy::SelectTargetPhase()
 {
-	// 이전 페이즈에서 누군가를 선택해야하는 선택지를 골랐을경우
+	SelectedCombatTargets.Reset();
+	CurrentTargetPawn.Reset();
 
-	// 적이나 아군중에 선택을 해야함
+	// 매니저가 전달한 후보에서 유효하고 살아 있는 대상만 수집.
+	TArray<TWeakObjectPtr<ACXCombatCharacterBase>> AliveTargets;
 
-	const int32 MaxTargetNum = SavedMessage.Targets.Num();
-
-	const int32 RandTargetIndex = FMath::RandRange(0, MaxTargetNum - 1);
-
-	for (int32 Index = 0; Index < MaxTargetNum; ++Index)
+	for (const TWeakObjectPtr<APawn>& Candidate : SavedMessage.Targets)
 	{
-		if (ACXCombatCharacterBase* Target = Cast<ACXCombatCharacterBase>(SavedMessage.Targets[Index].Get()))
+		ACXCombatCharacterBase* Target =
+			Cast<ACXCombatCharacterBase>(Candidate.Get());
+
+		if (!IsValid(Target) || !Target->GetIsCharacterAlive())
 		{
-			if (!Target->GetIsCharacterAlive())
-			{
-				continue;
-			}
+			continue;
+		}
 
-			if (Index == RandTargetIndex)
-			{
-				CurrentTargetPawn = Target;
+		AliveTargets.AddUnique(Target);
+	}
 
-				if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
-				{
-					CombatManager->RequestCameraPreset(TEXT("Menu.Action"), Target);
-				}
-			}
+	const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec();
 
-			
+	const UCXGameplayAbilityCombatBase* AttackAbility = Spec
+		? Cast<UCXGameplayAbilityCombatBase>(Spec->Ability)
+		: nullptr;
+
+	const ECXAttackTargetMode TargetMode = AttackAbility
+		? AttackAbility->GetAttackTargetMode()
+		: ECXAttackTargetMode::Single;
+
+	if (!AliveTargets.IsEmpty())
+	{
+		if (TargetMode == ECXAttackTargetMode::AllOpponents)
+		{
+			SelectedCombatTargets = AliveTargets;
+		}
+		else
+		{
+			const int32 TargetIndex =
+				FMath::RandRange(0, AliveTargets.Num() - 1);
+
+			SelectedCombatTargets.Add(AliveTargets[TargetIndex]);
+		}
+
+		// BT와 카메라가 사용할 대표 대상.
+		CurrentTargetPawn = SelectedCombatTargets[0].Get();
+
+		if (const UCXCombatManagerSubsystem* CombatManager =
+			UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(
+				TEXT("Menu.Action"),
+				SelectedCombatTargets[0].Get());
 		}
 	}
 
-	// 선택을 하지않고 취소를 할경우 이전 페이즈로 돌아간다.
+	UE_LOG(LogTemp, Display,
+		TEXT("[대상 선택] 공격자=%s, 대상 수=%d"),
+		*GetName(),
+		SelectedCombatTargets.Num());
 
-	SavedMessage.Character = this;
-	SavedMessage.MessageType = ECXCombatMessageType::None;
-	CombatMessageResponse(SavedMessage);
+	for (const auto& Target : SelectedCombatTargets)
+	{
+		UE_LOG(LogTemp, Display,
+			TEXT("[대상 선택] 대상=%s"),
+			*GetNameSafe(Target.Get()));
+	}
+
+	// 대상이 없더라도 다음 단계로 전달.
+	// 기존 ActionPhase의 대상 검사에서 실패 처리.
+	FCXCombatMessageData Response = SavedMessage;
+	Response.Character = this;
+	Response.MessageType = ECXCombatMessageType::None;
+
+	CombatMessageResponse(Response);
 }
 
 const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() const

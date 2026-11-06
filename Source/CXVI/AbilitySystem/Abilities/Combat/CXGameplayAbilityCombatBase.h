@@ -7,6 +7,8 @@
 
 #include "CXGameplayAbilityCombatBase.generated.h"
 
+enum class ECXAttackTargetMode : uint8;
+
 /**
  * 
  */
@@ -21,6 +23,8 @@ public:
 	float GetAPCost() const;
 
 	bool ShouldApproachTarget() const;
+
+	ECXAttackTargetMode GetAttackTargetMode() const;
 
 	virtual void ApplyCost(const FGameplayAbilitySpecHandle Handle,
 		const FGameplayAbilityActorInfo* ActorInfo,

@@ -60,6 +60,7 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Counter_Attack, "Character.Ability.CounterAttack", "캐릭터 반격 스킬");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_CannotBeDodged, "Damage.CannotBeDodged", "회피할 수 없는 피해");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_CannotBeParried, "Damage.CannotBeParried", "패링할 수 없는 피해");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_Potion, "Item.Type.Potion", "포션 아이템 타입");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_HealingTint, "Item.Type.HealingTint", "체력회복 아이템 타입");

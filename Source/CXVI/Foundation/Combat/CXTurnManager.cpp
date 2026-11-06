@@ -806,17 +806,29 @@ void UCXTurnManager::SendPhaseRequest(const FCXCombatMessageData& OutMessage)
 		{
 			InputMode = ECXCombatInputMode::JustTiming;
 		}
-		else if (EnemyCharacters.Contains(CurrentTurnPlayer) && OutMessage.Phase == ECXCombatPhase::ActionPhase)
+		else if (EnemyCharacters.Contains(CurrentTurnPlayer) &&	OutMessage.Phase == ECXCombatPhase::ActionPhase)
 		{
 			ResetDefenseTargets();
 
-			ACXCombatCharacterBase* Target = Cast<ACXCombatCharacterBase>(CurrentTurnPlayer->GetSelectedCombatTarget());
+			const bool bAllowParry = CurrentTurnPlayer->CanSelectedAttackBeParried();
 
-			if (IsValid(Target) && Target->GetIsCharacterAlive() && PlayerCharacters.Contains(Target))
+			const auto& Targets = CurrentTurnPlayer->GetSelectedCombatTargets();
+
+			for (const auto& WeakTarget : Targets)
 			{
-				Target->SetIsDefenseTarget(true);
+				ACXCombatCharacterBase* Target = WeakTarget.Get();
 
-				UE_LOG(LogTemp, Display, TEXT("방어 대상 지정 : %s"), *Target->GetName());
+				if (!IsValid(Target) ||
+					!Target->GetIsCharacterAlive() ||
+					!PlayerCharacters.Contains(Target))
+				{
+					continue;
+				}
+
+				Target->SetIsDefenseTarget(true, bAllowParry);
+
+				UE_LOG(LogTemp, Display, TEXT("[방어 대상 지정] %s"),
+					*Target->GetName());
 			}
 
 			InputMode = ECXCombatInputMode::Reaction;
