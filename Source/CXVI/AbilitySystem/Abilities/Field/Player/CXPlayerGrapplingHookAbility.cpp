@@ -221,6 +221,8 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
             Movement->SetMovementMode(MOVE_Falling);
         }
 
+        Character->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel2, ECR_Block);
+
     }
 
     UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
@@ -230,6 +232,8 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
     GrapplingTarget.Reset();
     LandingSurface.Reset();
     GrapplingGoal = FVector::ZeroVector;
+
+
 
     Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
@@ -437,6 +441,8 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
     // 이동 모드는 어빌리티가 직접 관리.
     bControlsGrapplingMovement = true;
     Movement->SetMovementMode(MOVE_Flying);
+
+    Character->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel2, ECR_Ignore);
 
     GrapplingMoveTask =
         UAbilityTask_ApplyRootMotionMoveToForce::ApplyRootMotionMoveToForce(
