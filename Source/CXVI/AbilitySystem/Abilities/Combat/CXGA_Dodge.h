@@ -64,4 +64,7 @@ private:
 	TSubclassOf<class UGameplayEffect> DodgeWindowEffect;
 
 	FActiveGameplayEffectHandle DodgeWindowHandle;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Animation")
+	float AnimationSpeed = 1.f;
 };
