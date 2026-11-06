@@ -15,6 +15,9 @@ class UAbilityTask_ApplyRootMotionMoveToForce;
 class UAbilityTask_PlayMontageAndWait;
 class UAbilityTask_WaitDelay;
 class UAnimMontage;
+class UCameraComponent;
+class UNiagaraSystem;
+class UNiagaraComponent;
 
 USTRUCT(BlueprintType)
 struct FCXRopeTraversalMontageSet
@@ -66,20 +69,8 @@ protected:
 	// 플레이어 로프 이동.
 protected:
 
-	// 진입점.
-	void StartMoveToEntry();
-
-	UFUNCTION()
-	void OnEntryMoveFinished();
-
 	UFUNCTION()
 	void OnTraversalInterrupted();
-
-	UPROPERTY(EditDefaultsOnly, Category = "Rope")
-	float EntryMoveDuration = 0.3f;
-
-	UPROPERTY(Transient)
-	FVector EntryMoveGoal = FVector::ZeroVector;
 
 	// 이동 경로.
 	void StartMoveToDestination();
@@ -126,7 +117,7 @@ protected:
 	bool bExitLanded = false;
 	bool bExitMontageFinished = false;
 
-	// 발판 위 접근점에서 로프에 붙는 이동.
+	// 서 있던 자리에서 시작 몽타주를 재생하며 바로 로프 진입점에 붙는 이동.
 	void StartMoveToRopeAttachment();
 
 	UFUNCTION()
@@ -135,8 +126,26 @@ protected:
 	UPROPERTY(Transient)
 	FVector AttachmentMoveGoal = FVector::ZeroVector;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Rope")
-	float AttachmentMoveDuration = 0.3f;
+	// 로프에 붙는 데 걸리는 시간. 시작 몽타주에서 손이 로프를 잡는 시점에 맞춥니다.
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Attach", meta = (ClampMin = "0.05"))
+	float AttachDuration = 0.7f;
+
+	// 붙는 경로 오프셋 커브. (X: 0~1 정규화 시간, 값: cm 오프셋) 비우면 직선.
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Attach")
+	TObjectPtr<class UCurveVector> AttachCurvePath;
+
+	// 붙는 동안 로프 진행 방향으로 몸을 돌리는 시간.
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Attach", meta = (ClampMin = "0.01"))
+	float FaceRopeTime = 0.25f;
+
+	FQuat FaceFromRot = FQuat::Identity;
+	FQuat FaceToRot = FQuat::Identity;
+	float FaceStartTime = 0.0f;
+	FTimerHandle FaceRopeTimerHandle;
+
+	void StartFaceRope(const FVector& FaceDirection);
+	void TickFaceRope();
+	void StopFaceRope();
 
 	const FCXRopeTraversalMontageSet& GetMontageSet() const
 	{
@@ -157,9 +166,6 @@ protected:
 
 	UPROPERTY(Transient)
 	FVector TraversalEntry = FVector::ZeroVector;
-
-	UPROPERTY(Transient)
-	FVector TraversalApproach = FVector::ZeroVector;
 
 	UPROPERTY(Transient)
 	FVector TraversalDestination = FVector::ZeroVector;
@@ -185,5 +191,43 @@ protected:
 	// 하강.
 	UPROPERTY(EditDefaultsOnly, Category = "Rope|Montage")
 	FCXRopeTraversalMontageSet DownMontages;
+
+	// 나이아가라 이펙트.
+	// 진입~도착: 오른손 / 착지: 먼지.
+protected:
+	UPROPERTY(EditDefaultsOnly, Category = "FX")
+	TObjectPtr<UNiagaraSystem> HandFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FX")
+	TObjectPtr<UNiagaraSystem> LandDustFX;
+
+	UPROPERTY(EditDefaultsOnly, Category = "FX")
+	FName HandSocket = TEXT("FX_Hand_r");
+
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> HandFXComp;
+
+	// 로프를 타는 동안 FOV 넓힘. (도착하면 원래대로)
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Camera")
+	float RideFOVAdd = 12.0f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Camera", meta = (ClampMin = "0.01"))
+	float FOVBlendInTime = 0.3f;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Rope|Camera", meta = (ClampMin = "0.01"))
+	float FOVBlendOutTime = 0.3f;
+
+	TWeakObjectPtr<UCameraComponent> TraversalCamera;
+	float BaseFOV = 90.0f;
+	float FOVFrom = 90.0f;
+	float FOVTo = 90.0f;
+	float FOVBlendDuration = 0.0f;
+	float FOVBlendStartTime = 0.0f;
+	bool bFOVChanged = false;
+	FTimerHandle FOVBlendTimerHandle;
+
+	void StartFOVBlend(float TargetFOV, float Duration);
+	void TickFOVBlend();
+	void RestoreFOV();
 
 };
