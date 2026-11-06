@@ -40,15 +40,18 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	virtual void PossessedBy(AController* NewController) override;
-
 	virtual void UnPossessed() override;
 
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 private:
 	void UpdateCommandCharacter();
-	void RemoveInputMappingContexts();
+
+	// 현재 입력 모드와 메뉴 상태에 맞는 입력 모드 태그. Disabled면 빈 태그
+	FGameplayTag FindInputModeTagForCurrentState() const;
+
+	// 입력 모드 태그를 현재 상태에 맞게 교체 (UCXInputControlSubsystem)
+	void RefreshInputModeTag();
 
 	// 키 입력 함수
 private:
@@ -98,12 +101,7 @@ protected:
 
 
 private:
-	UPROPERTY(EditDefaultsOnly, Category = "Input|MyTurn")
-	TObjectPtr<class UInputMappingContext> ActionMappingContext;
-	
-	UPROPERTY(EditDefaultsOnly, Category = "Input|EnemyTurn")
-	TObjectPtr<class UInputMappingContext> ReactionMappingContext;
-
+	// IMC 등록 / 해제는 전투 Scene(DA_Scene_Combat의 IMCs)이 담당. 이 Pawn은 입력 모드 태그만 교체
 	UPROPERTY(EditDefaultsOnly, Category = "Input|MyTurn")
 	TObjectPtr<class UInputAction> ConfirmAction;
 
@@ -143,7 +141,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Input|EnemyTurn")
 	TObjectPtr<class UInputAction> JustTimingAction;
 
-	TWeakObjectPtr<class UEnhancedInputLocalPlayerSubsystem> InputSubsystem;
 private:
 	// 현재 입력상태
 	ECXCombatInputMode CombatInputMode = ECXCombatInputMode::Disabled;
@@ -163,7 +160,9 @@ private:
 
 	// 인풋 핸들
 	//FCXInputModeHandle ActionModeHandle;
-	FCXInputModeHandle ReactionModeHandle;
+	// 현재 요청 중인 입력 모드 태그. 한 번에 하나만 요청
+	FCXInputModeHandle InputModeHandle;
+	FGameplayTag AppliedInputModeTag;
 
 	FCXGameplayMessageListenerHandle CommandRequestListener;
 
