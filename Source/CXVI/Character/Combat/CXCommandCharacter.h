@@ -77,7 +77,7 @@ private:
 	void NotifyCommandAvailability();
 
 	// 메뉴 표시 상태가 바뀌면 Message.Combat.CommandMenuChanged 전송
-	void NotifyCommandMenu(bool bInCommandAvailable);
+	void NotifyCommandMenu();
 
 	void SubmitActionToPlayer(const FCXActionSelection& Selection);
 
@@ -171,7 +171,8 @@ private:
 	bool bCommandAvailable = false;
 
 	// 마지막으로 전송한 Command Menu 상태
-	bool bCommandMenuVisible = false;
+	bool bCommandMenuActive = false;
+	bool bLastCommandMenuAimMode = false;
 	ECommandMenuState LastCommandMenuState = ECommandMenuState::ActionMenu;
 	TWeakObjectPtr<class ACXCombatCharacterPlayer> LastCommandMenuCharacter;
 };

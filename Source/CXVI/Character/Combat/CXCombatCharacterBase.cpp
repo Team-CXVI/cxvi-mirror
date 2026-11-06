@@ -6,7 +6,8 @@
 #include "CXVI/Tags/CXGameplayTags.h"
 
 #include "CXVI/AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
-
+#include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
+#include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -16,6 +17,7 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
 #include "GameplayEffect.h"
+//#include "GameplayAbilitySpec.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterBase)
 
@@ -30,6 +32,11 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	// Capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 	//GetCapsuleComponent()->SetCollisionProfileName(TEXT(""));
+
+	TargetFocusPoint = CreateDefaultSubobject<USceneComponent>(TEXT("TargetFocusPoint"));
+	TargetFocusPoint->SetupAttachment(RootComponent);
+	TargetFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
+	TargetFocusPoint->ComponentTags.AddUnique(FName(TEXT("TargetSelectFocus")));
 
 	// Movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
@@ -65,6 +72,17 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 
 	AIControllerClass = ACXCombatAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+}
+
+bool ACXCombatCharacterBase::CanSelectedAttackBeParried() const
+{
+	const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec();
+
+	const UCXGameplayAbilityCombatBase* AttackAbility = Spec
+		? Cast<UCXGameplayAbilityCombatBase>(Spec->Ability)
+		: nullptr;
+
+	return !AttackAbility || AttackAbility->GetAttackTargetMode() != ECXAttackTargetMode::AllOpponents;
 }
 
 // Called when the game starts or when spawned
@@ -489,6 +507,15 @@ bool ACXCombatCharacterBase::ParryAbility()
 		return false;
 	}
 
+	if (!CanParryIncomingAttack())
+	{
+		UE_LOG(LogTemp, Display,
+			TEXT("[패링] %s: 이번 공격은 패링할 수 없습니다."),
+			*GetName());
+
+		return false;
+	}
+
 	FScopedAbilityListLock AbilityListLock(*ASC);
 
 	FGameplayTagContainer DodgeTag;
@@ -666,6 +693,19 @@ bool ACXCombatCharacterBase::TryStartCombatAbility(FGameplayAbilitySpecHandle Ha
 	return true;
 }
 
+bool ACXCombatCharacterBase::ShouldApproachTarget() const
+{
+	if (const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec())
+	{
+		if (const auto* Skill = Cast<UCXGameplayAbilityCombatBase>(Spec->Ability))
+		{
+			return Skill->ShouldApproachTarget();
+		}
+	}
+
+	return true;
+}
+
 FOnTurnPhaseFinished& ACXCombatCharacterBase::GetPhaseFinishedDelegate()
 {
 	return PhaseFinishedEvent;
@@ -719,6 +759,7 @@ void ACXCombatCharacterBase::SelectActionPhase()
 	// 선택지를 선택하는 곳
 	// 적을 공격, 아군을 힐, 건너뛰기, 도망, 자유공격
 	// 단일공격시 매니저에게 적 배열을 받아와야함
+
 	SavedMessage.Character = this;
 	SavedMessage.MessageType = ECXCombatMessageType::EnemyTargetsRequest;
 	CombatMessageResponse(SavedMessage);

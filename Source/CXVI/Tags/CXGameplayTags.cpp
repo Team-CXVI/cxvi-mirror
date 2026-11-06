@@ -36,6 +36,7 @@ namespace CXVIGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Damage, "Data.Damage", "GE에 전달하는 데미지 값(SetByCaller)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_AP, "Data.AP", "GE에 전달하는 AP 값(SetByCaller)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_ItemRecovery, "Data.ItemRecovery", "GE에 전달하는 회복량 값(SetByCaller)");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(UI_Layer_Game, "UI.Layer.Game", "HUD 레이어 (필드/전투 HUD)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(UI_Layer_GameMenu, "UI.Layer.GameMenu", "게임 내 메뉴 레이어 (인벤토리, 장비, 스킬)");
@@ -59,6 +60,10 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Counter_Attack, "Character.Ability.CounterAttack", "캐릭터 반격 스킬");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_CannotBeDodged, "Damage.CannotBeDodged", "회피할 수 없는 피해");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_CannotBeParried, "Damage.CannotBeParried", "패링할 수 없는 피해");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_Potion, "Item.Type.Potion", "포션 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_HealingTint, "Item.Type.HealingTint", "체력회복 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_EnergyTint, "Item.Type.EnergyTint", "AP회복 아이템 타입");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_ReviveTint, "Item.Type.ReviveTint", "소생 아이템 타입");
 }

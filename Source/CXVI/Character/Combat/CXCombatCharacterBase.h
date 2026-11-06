@@ -14,6 +14,8 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCombatAbilityFinished, bool);
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCanStartReturnPhase, bool);
 
+struct FGameplayAbilitySpec;
+
 UCLASS()
 class CXVI_API ACXCombatCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICXCombatMessageInterface
 {
@@ -62,16 +64,23 @@ public:
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
 	FORCEINLINE void SetDoingAction(bool NewValue) { bDoingAction = NewValue; }
 	FORCEINLINE bool GetIsDefenseTarget() const { return bIsDefenseTarget; }
-	FORCEINLINE void SetIsDefenseTarget(bool NewValue) { bIsDefenseTarget = NewValue; }
+	FORCEINLINE void SetIsDefenseTarget(bool NewValue, bool bAllowParry = true) { bIsDefenseTarget = NewValue; bCanParryIncomingAttack = NewValue && bAllowParry; }
 	FORCEINLINE bool GetCounterAttackPending() const { return bCounterAttackPending; }
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
+	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
+
+
 
 	FORCEINLINE FPrimaryAssetId GetCharacterId() const { return CharacterId; }
+	FORCEINLINE const TArray<TWeakObjectPtr<ACXCombatCharacterBase>>& GetSelectedCombatTargets() const { return SelectedCombatTargets; }
 
 	float GetCombatSpeed() const;
 
 	APawn* GetSelectedCombatTarget() const { return CurrentTargetPawn.Get(); }
+
+	// 현재 선택한 공격이 패링 가능한 공격인지 확인.
+	bool CanSelectedAttackBeParried() const;
 
 protected:
 	// Called when the game starts or when spawned
@@ -97,15 +106,15 @@ protected:
 	void TeleportToAttackLocation();
 	void ReturnToOriginLocation();
 
-
+	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const
+	{
+		return nullptr;
+	}
 
 	bool TryStartCombatAbility(FGameplayAbilitySpecHandle Handle);
 
-	virtual bool ShouldApproachTarget() const
-	{
-		// 근접공격은 true 원거리는 false 일단 근접공격만하도록
-		return true;
-	}
+	virtual bool ShouldApproachTarget() const;
+	
 
 	void ProcessMessage(const ECXCombatPhase& CurPhase);
 
@@ -123,6 +132,8 @@ protected:
 
 private:
 	void TryGainBasicAttackMana();
+
+	
 	
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "GAS")
@@ -145,6 +156,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Mana")
 	TSubclassOf<class UGameplayEffect> BasicAttackManaGainEffect;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Focus")
+	TObjectPtr<class USceneComponent> TargetFocusPoint;
+
 protected:
 	// 페이즈 끝남 델리게이트
 	FOnTurnPhaseFinished PhaseFinishedEvent;
@@ -158,7 +172,14 @@ protected:
 
 	FTransform OriginTransform;
 	TWeakObjectPtr<APawn> CurrentTargetPawn;
+
+	// 이번 행동에서 실제로 효과를 적용할 대상들.
+	UPROPERTY(Transient)
+	TArray<TWeakObjectPtr<ACXCombatCharacterBase>> SelectedCombatTargets;
+
 	TWeakObjectPtr<ACXCombatCharacterBase> CounterAttackTarget;
+
+	FGameplayAbilitySpecHandle SelectedAttackHandle;
 
 	// 어빌리티 초기화 플래그
 	bool bIsInitializedAbility = false;
@@ -180,6 +201,8 @@ protected:
 	bool bCounterAttackPending = false;
 
 	bool bWaitingForReturn = false;
+
+	bool bCanParryIncomingAttack = false;
 
 protected:
 	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")

@@ -90,6 +90,11 @@ bool UCXCombatPlayerAttributeSet::TryAvoidDamage(const FGameplayEffectModCallbac
 
 	UAbilitySystemComponent* TargetASC = GetOwningAbilitySystemComponent();
 
+	FGameplayTagContainer DamageTags;
+	Data.EffectSpec.GetAllAssetTags(DamageTags);
+
+	const bool bCannotBeParried = DamageTags.HasTag(CXVIGameplayTags::Damage_CannotBeParried);
+
 	if (TargetASC && TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Dodging))
 	{
 		UE_LOG(LogTemp, Display, TEXT("%s 회피 성공: 데미지 %.1f 무시"), *GetNameSafe(GetOwningActor()), IncomingDamage);
@@ -97,13 +102,14 @@ bool UCXCombatPlayerAttributeSet::TryAvoidDamage(const FGameplayEffectModCallbac
 		Result = true;
 	}
 
-	if (IncomingDamage > 0.f && TargetASC && TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Parrying))
+	if (IncomingDamage > 0.f && TargetASC && !bCannotBeParried &&
+		TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Parrying))
 	{
 		SetAP(FMath::Clamp(GetAP() + 1.f, 0.f, GetMaxAP()));
 
-		AActor* Insigator = Data.EffectSpec.GetEffectContext().GetInstigator();
+		AActor* Instigator = Data.EffectSpec.GetEffectContext().GetInstigator();
 
-		OnParrySucceeded.Broadcast(Insigator);
+		OnParrySucceeded.Broadcast(Instigator);
 
 		Result = true;
 	}

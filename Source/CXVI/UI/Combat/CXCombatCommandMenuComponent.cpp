@@ -41,7 +41,9 @@ void UCXCombatCommandMenuComponent::EndPlay(const EEndPlayReason::Type EndPlayRe
 void UCXCombatCommandMenuComponent::HandleCommandMenuChanged(const FGameplayTag& InChannel, const FCXCombatCommandMenuMessage& InMessage)
 {
 	const ACXCombatCharacterPlayer* CommandCharacter = InMessage.CommandCharacter.Get();
-	if (!InMessage.bVisible || !IsValid(CommandCharacter))
+
+	// 조준 모드에서는 숨김. 타겟 선택 화면은 UCXCombatTargetSelectWidget이 담당
+	if (!InMessage.bMenuActive || InMessage.bAimMode || InMessage.MenuState == ECommandMenuState::TargetSelect || !IsValid(CommandCharacter))
 	{
 		SetVisibility(false);
 		return;

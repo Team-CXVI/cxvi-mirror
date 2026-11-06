@@ -10,6 +10,7 @@
 #include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
 #include "Foundation/UserData/CXCharacterDefinition.h"
 #include "Foundation/UserData/CXUserDataSubsystem.h"
+#include "Character/Combat/CXCombatCharacterEnemy.h"
 
 // TODO : CXLOG Category 정리 후 제거
 #include "UI/CXUIManagerSubsystem.h"
@@ -19,7 +20,7 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatViewModel)
 
-void UCXCombatViewModel::SetCombatants(const TArray<TObjectPtr<ACXCombatCharacterBase>>& InPlayers, const ACXCombatCharacterBase* InEnemy)
+void UCXCombatViewModel::SetCombatants(const TArray<TObjectPtr<ACXCombatCharacterBase>>& InPlayers, const ACXCombatCharacterEnemy* InBoss)
 {
 	Reset();
 
@@ -34,12 +35,12 @@ void UCXCombatViewModel::SetCombatants(const TArray<TObjectPtr<ACXCombatCharacte
 		}
 	}
 
-	if (nullptr != InEnemy)
+	if (nullptr != InBoss)
 	{
-		const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(InEnemy);
-		if (ASC && ASC->HasMatchingGameplayTag(CXVIGameplayTags::Character_Type_Boss))
+		Boss = CreateCombatantViewModel(InBoss);
+		if (Boss)
 		{
-			Boss = CreateCombatantViewModel(InEnemy);
+			Boss->SetDisplayName(InBoss->GetEnemyDisplayName());
 		}
 	}
 

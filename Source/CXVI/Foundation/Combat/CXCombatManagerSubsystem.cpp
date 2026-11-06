@@ -82,8 +82,6 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	const UCXLevelDefinition* LevelDefinition = GetCurrentLevelDefinition();
 
 	FCXCombatEnterParams Params = InEnterCombatParams;
-	//Params.PlayerClasses = CXCombatManager::ResolvePartyClasses(InPlayerClasses, LevelDefinition ? LevelDefinition->TestPlayerParty.Get() : nullptr);
-	//Params.EnemyClasses = CXCombatManager::ResolvePartyClasses(InEnemyClasses, LevelDefinition ? LevelDefinition->TestEnemyParty.Get() : nullptr);
 	const FName InEncounterId = InEnterCombatParams.EncounterId;
 	// 플레이어 생성
 	if (!InPlayerClasses.IsEmpty())
@@ -163,27 +161,6 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 				MemberIndex, *Member.CharacterId.ToString(), Member.Level,
 				Member.CurrentHealth, MaxHealth);
 		}
-
-		/*for (const FCXPartyMemberState& Member : PartyMembers)
-		{
-			const UCXCharacterDefinition* Definition = UserData->LoadCharacterDefinition(Member.CharacterId);
-
-			UClass* PlayerClass = Definition ? Definition->CombatCharacterClass.LoadSynchronous() : nullptr;
-
-			if (!PlayerClass || !PlayerClass->IsChildOf(ACXCombatCharacterPlayer::StaticClass()) || PlayerClass->HasAnyClassFlags(CLASS_Abstract))
-			{
-				UE_LOG(LogCXCombat, Warning, TEXT("아군 전투 클래스를 로드할 수 없습니다. ID=%s"), *Member.CharacterId.ToString());
-
-				return false;
-			}
-
-			FCXCombatSpawnEntry& Entry = Params.PlayerClasses.AddDefaulted_GetRef();
-
-			Entry.CharacterClass = PlayerClass;
-
-			UE_LOG(LogCXCombat, Display, TEXT("[아군 스폰 준비] ID=%s / 클래스=%s"), *Member.CharacterId.ToString(), *GetNameSafe(PlayerClass));
-		}*/
-
 	}
 
 	int32 VictoryExp = 0;
@@ -205,8 +182,6 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		}
 		
 		const UCXGameplayDataSubsystem& GameplayData = UCXGameplayDataSubsystem::Get(this);
-
-
 
 		const FCXEncounterRow* Encounter = GameplayData.FindEncounterRow(InEnterCombatParams.EncounterId);
 
@@ -245,6 +220,8 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 
 			FCXCombatSpawnEntry& Entry = Params.EnemySpawns.AddDefaulted_GetRef();
 			Entry.CharacterClass = EnemyClass;
+			Entry.bIsBoss = Definition->bIsBoss;
+			Entry.DisplayName = Definition->DisplayName;
 
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
 			Stats.MaxHealth = Row->MaxHealth;
@@ -334,7 +311,7 @@ bool UCXCombatManagerSubsystem::BeginBattle(const FCXBattleSetup& InSetup)
 
 	// StartBattle 안에서 입력 모드 변경 / 종료가 바로 일어날 수 있으므로 먼저 상태 변경
 	CombatState = ECXCombatState::InBattle;
-	TurnManager->StartBattle(InSetup.Players, InSetup.Enemies);
+	TurnManager->StartBattle(InSetup.Players, InSetup.Enemies, InSetup.bIsPlayerAttack);
 
 	return true;
 }
