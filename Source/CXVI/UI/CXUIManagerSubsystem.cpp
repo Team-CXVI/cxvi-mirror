@@ -62,6 +62,7 @@ void UCXUIManagerSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		ScreenFadeListener = Messages->RegisterListener(CXVIGameplayTags::Message_Screen_Fade, this, &ThisClass::HandleScreenFade);
 		OpenScreenListener = Messages->RegisterListener(CXVIGameplayTags::Message_UI_OpenScreen, this, &ThisClass::HandleOpenScreen);
+		LevelLoadingListener = Messages->RegisterListener(CXVIGameplayTags::Message_Level_Loading, this, &ThisClass::HandleLevelLoading);
 	}
 
 #if WITH_EDITOR
