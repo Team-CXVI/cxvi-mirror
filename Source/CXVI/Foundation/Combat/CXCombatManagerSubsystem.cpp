@@ -448,6 +448,19 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 
 	PendingVictoryExp = 0;
 
+	// 승리 경험치를 유저 데이터의 파티원 전원에게 반영 (레벨업 포함). 결과 화면보다 먼저 반영
+	if (Message.EarnedExp > 0)
+	{
+		if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
+		{
+			UserData->AddPartyExp(Message.EarnedExp);
+		}
+		else
+		{
+			UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 유저 데이터가 없어 경험치를 반영하지 못했습니다. EXP=%d"), Message.EarnedExp);
+		}
+	}
+
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_End, Message);
 }
 
