@@ -13,8 +13,35 @@
 #include "GameFramework/RootMotionSource.h"
 #include "Curves/CurveVector.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "Camera/CameraComponent.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGA_FieldPlayerRopeTraversal)
+
+namespace
+{
+	// bImmediate=false : 스폰만 멈추고 남은 파티클은 수명대로 사라짐. (AutoDestroy로 스폰해서 끝나면 자동 제거)
+	// bImmediate=true  : 남은 파티클까지 즉시 제거. 수명이 무한/루프인 이펙트는 이걸 써야 꺼짐.
+	void DeactivateRopeFX(TObjectPtr<UNiagaraComponent>& FXComp, bool bImmediate = false)
+	{
+		if (IsValid(FXComp))
+		{
+			if (bImmediate)
+			{
+				FXComp->DeactivateImmediate();
+				FXComp->DestroyComponent();
+			}
+			else
+			{
+				FXComp->Deactivate();
+			}
+		}
+		FXComp = nullptr;
+	}
+}
 
 UCXGA_FieldPlayerRopeTraversal::UCXGA_FieldPlayerRopeTraversal()
 {
@@ -75,9 +102,9 @@ void UCXGA_FieldPlayerRopeTraversal::ActivateAbility(const FGameplayAbilitySpecH
 		return;
 	}
 
-	FVector Approach;
-
-	if (!Rope->GetApproachPoint(Direction, Approach))
+	// 서 있던 자리에서 바로 붙으므로 땅 위에서만 시작합니다.
+	const UCharacterMovementComponent* StartMovement = Player->GetCharacterMovement();
+	if (!IsValid(StartMovement) || !StartMovement->IsMovingOnGround())
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
@@ -93,12 +120,19 @@ void UCXGA_FieldPlayerRopeTraversal::ActivateAbility(const FGameplayAbilitySpecH
 	TraversalRope = Rope;
 	TraversalDirection = Direction;
 
-	TraversalApproach = Approach;
 	TraversalEntry = Entry;
 	TraversalDestination = Destination;
 	TraversalExit = Exit;
-	
-	StartMoveToEntry();
+
+	// 1. 로프 진입부터 오른손 이펙트.
+	if (IsValid(HandFX))
+	{
+		HandFXComp = UNiagaraFunctionLibrary::SpawnSystemAttached(HandFX, Player->GetMesh(), HandSocket,
+			FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTargetIncludingScale, true);
+	}
+
+	// 접근점까지 걸어가는 단계 없이, 시작 몽타주와 함께 바로 로프에 붙습니다.
+	StartMoveToRopeAttachment();
 
 }
 
@@ -162,94 +196,16 @@ void UCXGA_FieldPlayerRopeTraversal::EndAbility(const FGameplayAbilitySpecHandle
 	TraversalEntry = FVector::ZeroVector;
 	TraversalDestination = FVector::ZeroVector;
 	TraversalExit = FVector::ZeroVector;
-	EntryMoveGoal = FVector::ZeroVector;
 	DestinationMoveGoal = FVector::ZeroVector;
 	ExitMoveGoal = FVector::ZeroVector;
-	TraversalApproach = FVector::ZeroVector;
 	AttachmentMoveGoal = FVector::ZeroVector;
+	StopFaceRope();
+
+	// 중간에 취소돼도 이펙트가 남지 않고 FOV 원래대로.
+	DeactivateRopeFX(HandFXComp);
+	RestoreFOV();
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
-
-}
-
-void UCXGA_FieldPlayerRopeTraversal::StartMoveToEntry()
-{
-	if (!IsActive())
-	{
-		return;
-	}
-
-	ACXFieldPlayerCharacter* Player = TraversalCharacter.Get();
-	UCharacterMovementComponent* Movement = IsValid(Player) ? Player->GetCharacterMovement() : nullptr;
-
-	if (!IsValid(Movement) || !TraversalRope.IsValid()||!Movement->IsMovingOnGround())
-	{
-		OnTraversalInterrupted();
-		return;
-	}
-
-
-	EntryMoveGoal = FVector(TraversalApproach.X, TraversalApproach.Y, Player->GetActorLocation().Z);
-
-	Movement->StopMovementImmediately();
-
-	TraversalMoveTask =
-		UAbilityTask_ApplyRootMotionMoveToForce::ApplyRootMotionMoveToForce(
-			this,
-			FName(TEXT("RopeEntry")),
-			EntryMoveGoal,
-			FMath::Max(EntryMoveDuration, 0.05f),
-			false,
-			MOVE_Flying,
-			true,
-			nullptr,
-			ERootMotionFinishVelocityMode::SetVelocity,
-			FVector::ZeroVector,
-			0.0f
-		);
-
-	if (!IsValid(TraversalMoveTask))
-	{
-		OnTraversalInterrupted();
-		return;
-	}
-
-	TraversalMoveTask->OnTimedOutAndDestinationReached.AddDynamic(this, &ThisClass::OnEntryMoveFinished);
-	TraversalMoveTask->OnTimedOut.AddDynamic(this, &ThisClass::OnTraversalInterrupted);
-
-
-	TraversalMoveTask->ReadyForActivation();
-
-}
-
-void UCXGA_FieldPlayerRopeTraversal::OnEntryMoveFinished()
-{
-	if (!IsActive())
-	{
-		return;
-	}
-
-	ACXFieldPlayerCharacter* Player = TraversalCharacter.Get();
-
-	if (!IsValid(Player) || !TraversalRope.IsValid())
-	{
-		OnTraversalInterrupted();
-		return;
-	}
-
-	UCharacterMovementComponent* Movement = Player->GetCharacterMovement();
-
-	if (!IsValid(Movement) ||
-		!Movement->IsMovingOnGround()||
-		FVector::DistSquared2D(Player->GetActorLocation(), EntryMoveGoal) > FMath::Square(10.0f))
-	{
-		OnTraversalInterrupted();
-		return;
-	}
-
-	UE_LOG(LogTemp, Log, TEXT("[RopeAbility] 진입점 도착"));
-
-	StartMoveToRopeAttachment();
 
 }
 
@@ -326,6 +282,18 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToDestination()
 
 	PlayTraversalMontage(GetMontageSet().TraversalMontage, TEXT("RopeTraversalMonatage"));
 	TraversalMoveTask->ReadyForActivation();
+
+	// 로프 타는 동안 FOV 넓힘.
+	TraversalCamera = Player->FindComponentByClass<UCameraComponent>();
+	if (TraversalCamera.IsValid())
+	{
+		if (!bFOVChanged)
+		{
+			BaseFOV = TraversalCamera->FieldOfView;
+		}
+		bFOVChanged = true;
+		StartFOVBlend(BaseFOV + RideFOVAdd, FOVBlendInTime);
+	}
 }
 
 void UCXGA_FieldPlayerRopeTraversal::OnDestinationFinished()
@@ -351,7 +319,62 @@ void UCXGA_FieldPlayerRopeTraversal::OnDestinationFinished()
 
 	UE_LOG(LogTemp, Log, TEXT("[RopeAbility] 밧줄 반대쪽 끝 도착"));
 
+	// 3. 도착하면 손 이펙트 끄고 FOV 원래대로.
+	DeactivateRopeFX(HandFXComp);
+	RestoreFOV();
+
 	StartMoveToExit();
+}
+
+void UCXGA_FieldPlayerRopeTraversal::StartFOVBlend(float TargetFOV, float Duration)
+{
+	UCameraComponent* Camera = TraversalCamera.Get();
+	UWorld* World = GetWorld();
+	if (!IsValid(World) || !IsValid(Camera))
+	{
+		return;
+	}
+
+	FOVFrom = Camera->FieldOfView;
+	FOVTo = TargetFOV;
+	FOVBlendDuration = FMath::Max(Duration, KINDA_SMALL_NUMBER);
+	FOVBlendStartTime = World->GetTimeSeconds();
+
+	World->GetTimerManager().SetTimer(FOVBlendTimerHandle, this, &ThisClass::TickFOVBlend, 0.016f, true);
+}
+
+void UCXGA_FieldPlayerRopeTraversal::TickFOVBlend()
+{
+	UWorld* World = GetWorld();
+	UCameraComponent* Camera = TraversalCamera.Get();
+	if (!IsValid(World) || !IsValid(Camera))
+	{
+		if (World)
+		{
+			World->GetTimerManager().ClearTimer(FOVBlendTimerHandle);
+		}
+		return;
+	}
+
+	// 타이머 간격 대신 실제 경과 시간으로 계산해서 프레임이 튀어도 일정하게.
+	const float Alpha = FMath::Clamp((World->GetTimeSeconds() - FOVBlendStartTime) / FOVBlendDuration, 0.0f, 1.0f);
+	Camera->SetFieldOfView(FMath::InterpEaseInOut(FOVFrom, FOVTo, Alpha, 2.0f));
+
+	if (Alpha >= 1.0f)
+	{
+		World->GetTimerManager().ClearTimer(FOVBlendTimerHandle);
+	}
+}
+
+void UCXGA_FieldPlayerRopeTraversal::RestoreFOV()
+{
+	if (!bFOVChanged)
+	{
+		return;
+	}
+
+	bFOVChanged = false;
+	StartFOVBlend(BaseFOV, FOVBlendOutTime);
 }
 
 void UCXGA_FieldPlayerRopeTraversal::StartMoveToExit()
@@ -518,6 +541,12 @@ void UCXGA_FieldPlayerRopeTraversal::HandleTraversalLanded(const FHitResult& Hit
 
 	UE_LOG(LogTemp, Log, TEXT("[RopeAbility] Exit 착지 완료"));
 
+	// 4. 착지 먼지.
+	if (IsValid(LandDustFX))
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LandDustFX, Hit.ImpactPoint);
+	}
+
 	bExitLanded = true;
 	TryFinishExit();
 
@@ -563,7 +592,6 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToRopeAttachment()
 		return;
 	}
 
-	// 앞 단계 지상 접근 태스크를 정리합니다.
 	if (IsValid(TraversalMoveTask))
 	{
 		TraversalMoveTask->EndTask();
@@ -574,6 +602,15 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToRopeAttachment()
 
 	AttachmentMoveGoal = TraversalEntry + FVector::UpVector * HalfHeight;
 
+	// 붙는 동안 로프 진행 방향(진입점 -> 도착점)으로 몸을 돌립니다.
+	// 로프가 거의 수직이면 진입점을 바라봅니다.
+	FVector FaceDirection = (TraversalDestination - TraversalEntry).GetSafeNormal2D();
+	if (FaceDirection.IsNearlyZero())
+	{
+		FaceDirection = (TraversalEntry - Player->GetActorLocation()).GetSafeNormal2D();
+	}
+	StartFaceRope(FaceDirection);
+
 	Movement->StopMovementImmediately();
 	bControlsTraversalMovement = true;
 	Movement->SetMovementMode(MOVE_Flying);
@@ -583,11 +620,11 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToRopeAttachment()
 			this,
 			FName(TEXT("RopeAttachment")),
 			AttachmentMoveGoal,
-			FMath::Max(AttachmentMoveDuration, 0.05f),
+			FMath::Max(AttachDuration, 0.05f),
 			false,
 			MOVE_Flying,
 			true,
-			nullptr,
+			AttachCurvePath,
 			ERootMotionFinishVelocityMode::SetVelocity,
 			FVector::ZeroVector,
 			0.0f
@@ -634,6 +671,50 @@ void UCXGA_FieldPlayerRopeTraversal::OnRopeAttachmentFinished()
 	UE_LOG(LogTemp, Log, TEXT("[RopeAbility] 로프 부착 완료"));
 
 	StartMoveToDestination();
+}
+
+void UCXGA_FieldPlayerRopeTraversal::StartFaceRope(const FVector& FaceDirection)
+{
+	ACXFieldPlayerCharacter* Player = TraversalCharacter.Get();
+	UWorld* World = GetWorld();
+	if (!IsValid(Player) || !IsValid(World) || FaceDirection.IsNearlyZero())
+	{
+		return;
+	}
+
+	FaceFromRot = Player->GetActorQuat();
+	FaceToRot = FaceDirection.ToOrientationQuat();
+	FaceStartTime = World->GetTimeSeconds();
+
+	World->GetTimerManager().SetTimer(FaceRopeTimerHandle, this, &ThisClass::TickFaceRope, 0.016f, true);
+}
+
+void UCXGA_FieldPlayerRopeTraversal::TickFaceRope()
+{
+	ACXFieldPlayerCharacter* Player = TraversalCharacter.Get();
+	UWorld* World = GetWorld();
+	if (!IsValid(Player) || !IsValid(World))
+	{
+		StopFaceRope();
+		return;
+	}
+
+	const float Alpha = FMath::Clamp((World->GetTimeSeconds() - FaceStartTime) / FMath::Max(FaceRopeTime, KINDA_SMALL_NUMBER), 0.0f, 1.0f);
+	const float Eased = FMath::InterpEaseOut(0.0f, 1.0f, Alpha, 2.0f);
+	Player->SetActorRotation(FQuat::Slerp(FaceFromRot, FaceToRot, Eased));
+
+	if (Alpha >= 1.0f)
+	{
+		StopFaceRope();
+	}
+}
+
+void UCXGA_FieldPlayerRopeTraversal::StopFaceRope()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(FaceRopeTimerHandle);
+	}
 }
 
 UAbilityTask_PlayMontageAndWait* UCXGA_FieldPlayerRopeTraversal::PlayTraversalMontage(UAnimMontage* Montage, FName TaskName, bool bStopWhenAbilityEnds)

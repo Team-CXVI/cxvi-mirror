@@ -21,8 +21,34 @@
 #include "GameFramework/RootMotionSource.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXPlayerGrapplingHookAbility)
+
+namespace
+{
+    // bImmediate=false : 스폰만 멈추고 남은 파티클은 수명대로 사라짐. (AutoDestroy로 스폰해서 끝나면 자동 제거)
+    // bImmediate=true  : 남은 파티클까지 즉시 제거. 수명이 무한/루프인 이펙트는 이걸 써야 꺼짐.
+    void DeactivateGrapplingFX(TObjectPtr<UNiagaraComponent>& FXComp, bool bImmediate = false)
+    {
+        if (IsValid(FXComp))
+        {
+            if (bImmediate)
+            {
+                FXComp->DeactivateImmediate();
+                FXComp->DestroyComponent();
+            }
+            else
+            {
+                FXComp->Deactivate();
+            }
+        }
+        FXComp = nullptr;
+    }
+}
 
 UCXPlayerGrapplingHookAbility::UCXPlayerGrapplingHookAbility()
 {
@@ -141,6 +167,13 @@ void UCXPlayerGrapplingHookAbility::ActivateAbility(const FGameplayAbilitySpecHa
 
     ShowCableWait->ReadyForActivation();
 
+    // 1. 훅을 걸 때 오른손 이펙트.
+    if (IsValid(HandFX))
+    {
+        HandFXComp = UNiagaraFunctionLibrary::SpawnSystemAttached(HandFX, Character->GetMesh(), HandSocket,
+            FVector::ZeroVector, FRotator::ZeroRotator, EAttachLocation::SnapToTargetIncludingScale, true);
+    }
+
     // 비행 시작 이벤트 대기.
     auto* StartMoveWait = UAbilityTask_WaitGameplayEvent::WaitGameplayEvent(this, CXVIFieldTag::Event_Field_StartGrapplingHook, nullptr, true, true);
     StartMoveWait->EventReceived.AddDynamic(this, &ThisClass::OnStartMoveEvent);
@@ -151,7 +184,9 @@ void UCXPlayerGrapplingHookAbility::ActivateAbility(const FGameplayAbilitySpecHa
     TimeoutTask->OnFinish.AddDynamic(this, &ThisClass::OnGrapplingInterrupted);
     TimeoutTask->ReadyForActivation();
 
-    // 정면을 볼 때만 시작하므로 타겟 쪽으로 돌지 않고 바로 몽타주를 재생.
+    // 팔을 뻗는 동안 착지 방향으로 몸(Yaw)을 돌림. 몽타주는 바로 재생.
+    StartFaceGoal();
+
     StartGrapplingMontage();
 
 }
@@ -225,6 +260,16 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
 
     }
 
+    // 회전 타이머 정리 및 비행 중 고정한 회전 설정 복구.
+    if (UWorld* World = GetWorld())
+    {
+        World->GetTimerManager().ClearTimer(FaceGoalTimerHandle);
+    }
+    RestoreFlightRotation();
+
+    // 취소·타임아웃으로 끝나도 이펙트가 몸에 남지 않게 정리.
+    DeactivateGrapplingFX(HandFXComp);
+
     UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
 
     GrapplingPhase = ECXGrapplingPhase::None;
@@ -233,7 +278,14 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
     LandingSurface.Reset();
     GrapplingGoal = FVector::ZeroVector;
 
+    if (bFOVChanged)
+    {
+        bFOVChanged = false;
+        StartFOVBlend(BaseFOV, FOVBlendOutTime);
+    }
 
+    // 취소·타임아웃 등으로 중간에 끝나도 카메라 거리 원래대로.
+    RestoreArmLength();
 
     Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
@@ -279,6 +331,18 @@ void UCXPlayerGrapplingHookAbility::HandleGrapplingLanded(const FHitResult& Hit)
 
     GrapplingPhase = ECXGrapplingPhase::Landing;
 
+    if (bFOVChanged)
+    {
+        bFOVChanged = false;
+        StartFOVBlend(BaseFOV, FOVBlendOutTime);
+    }
+
+
+    if (IsValid(LandDustFX))
+    {
+        UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LandDustFX, Hit.ImpactPoint);
+    }
+
     if (UWorld* World = GetWorld())
     {
         World->GetTimerManager().ClearTimer(GrapplingAirHoldTimerHandle);
@@ -287,7 +351,6 @@ void UCXPlayerGrapplingHookAbility::HandleGrapplingLanded(const FHitResult& Hit)
     ResumeGrapplingMontage();
 
     ASC->CurrentMontageJumpToSection(FName(TEXT("Land")));
-
 }
 
 void UCXPlayerGrapplingHookAbility::OnGrapplingInterrupted()
@@ -398,6 +461,18 @@ void UCXPlayerGrapplingHookAbility::OnShowCableEvent(FGameplayEventData Payload)
     }
 
     Character->ShowCable(GrapplingTarget.Get());
+
+    // 팔 뻗을 때 카메라 멀어짐.
+    GrapplingCameraBoom = Character->FindComponentByClass<USpringArmComponent>();
+    if (GrapplingCameraBoom.IsValid())
+    {
+        if (!bArmChanged)
+        {
+            BaseArmLength = GrapplingCameraBoom->TargetArmLength;
+        }
+        bArmChanged = true;
+        StartArmBlend(BaseArmLength + ArmPushOutDistance, ArmPushOutTime);
+    }
 }
 
 void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
@@ -432,11 +507,35 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
 
     GrapplingPhase = ECXGrapplingPhase::Flying;
 
+    // 2. 날아가는 동안 몸 전체 이펙트, 손 이펙트는 끄기.
+    DeactivateGrapplingFX(HandFXComp);
+
+    GrapplingCamera = Character->FindComponentByClass<UCameraComponent>();
+    if (GrapplingCamera.IsValid())
+    {
+        if (!bFOVChanged)
+        {
+            BaseFOV = GrapplingCamera->FieldOfView;
+        }
+        bFOVChanged = true;
+        StartFOVBlend(BaseFOV + FlightFOVAdd, FOVBlendInTime);
+    }
+
+    // 날아갈 때 카메라를 원래 거리로 복귀.
+    if (bArmChanged && GrapplingCameraBoom.IsValid())
+    {
+        StartArmBlend(BaseArmLength, ArmReturnTime);
+    }
+
 
     ASC->CurrentMontageJumpToSection(FName(TEXT("Flight")));
 
     // 달리던 속도를 제거.
     Movement->StopMovementImmediately();
+
+    // 회전이 덜 끝났으면 최종 방향으로 맞추고, 비행 중에는 입력/이동 방향으로 몸이 돌지 않게 고정.
+    FinishFaceGoal();
+    LockFlightRotation();
 
     // 이동 모드는 어빌리티가 직접 관리.
     bControlsGrapplingMovement = true;
@@ -487,6 +586,119 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
 
 }
 
+void UCXPlayerGrapplingHookAbility::StartFOVBlend(float TargetFOV, float Duration)
+{
+    UCameraComponent* Camera = GrapplingCamera.Get();
+    UWorld* World = GetWorld();
+    if (!IsValid(World) || !IsValid(Camera))
+    {
+        return;
+    }
+
+    FOVFrom = Camera->FieldOfView;
+    FOVTo = TargetFOV;
+    FOVBlendDuration = FMath::Max(Duration, KINDA_SMALL_NUMBER);
+    FOVBlendStartTime = World->GetTimeSeconds();
+
+    World->GetTimerManager().SetTimer(FOVBlendTimerHandle, this, &ThisClass::TickFOVBlend, 0.016f, true);
+}
+
+void UCXPlayerGrapplingHookAbility::TickFOVBlend()
+{
+    UWorld* World = GetWorld();
+    UCameraComponent* Camera = GrapplingCamera.Get();
+    if (!IsValid(World) || !IsValid(Camera))
+    {
+        if (World)
+        { 
+            World->GetTimerManager().ClearTimer(FOVBlendTimerHandle); 
+        }
+        return;
+    }
+
+    const float Alpha = FMath::Clamp((World->GetTimeSeconds() - FOVBlendStartTime) / FOVBlendDuration, 0.0f, 1.0f);
+    Camera->SetFieldOfView(FMath::InterpEaseInOut(FOVFrom, FOVTo, Alpha, 2.0f));
+
+    if (Alpha >= 1.0f)
+    {
+        World->GetTimerManager().ClearTimer(FOVBlendTimerHandle);
+    }
+}
+
+void UCXPlayerGrapplingHookAbility::StartArmBlend(float TargetLength, float Duration, float NextTarget, float NextDuration)
+{
+    USpringArmComponent* Boom = GrapplingCameraBoom.Get();
+    UWorld* World = GetWorld();
+    if (!IsValid(World) || !IsValid(Boom))
+    {
+        return;
+    }
+
+    ArmFrom = Boom->TargetArmLength;
+    ArmTo = TargetLength;
+    ArmBlendDuration = FMath::Max(Duration, KINDA_SMALL_NUMBER);
+    ArmBlendStartTime = World->GetTimeSeconds();
+    ArmNextTarget = NextTarget;
+    ArmNextDuration = NextDuration;
+
+    World->GetTimerManager().SetTimer(ArmBlendTimerHandle, this, &ThisClass::TickArmBlend, 0.016f, true);
+}
+
+void UCXPlayerGrapplingHookAbility::TickArmBlend()
+{
+    UWorld* World = GetWorld();
+    USpringArmComponent* Boom = GrapplingCameraBoom.Get();
+    if (!IsValid(World) || !IsValid(Boom))
+    {
+        if (World)
+        {
+            World->GetTimerManager().ClearTimer(ArmBlendTimerHandle);
+        }
+        return;
+    }
+
+    const float Alpha = FMath::Clamp((World->GetTimeSeconds() - ArmBlendStartTime) / ArmBlendDuration, 0.0f, 1.0f);
+    Boom->TargetArmLength = FMath::InterpEaseInOut(ArmFrom, ArmTo, Alpha, 2.0f);
+
+    if (Alpha < 1.0f)
+    {
+        return;
+    }
+
+    World->GetTimerManager().ClearTimer(ArmBlendTimerHandle);
+
+    // 이어서 갈 목표가 있으면 바로 다음 보간 시작.
+    if (ArmNextTarget >= 0.0f)
+    {
+        const float Next = ArmNextTarget;
+        const float NextTime = ArmNextDuration;
+        StartArmBlend(Next, NextTime);
+        return;
+    }
+
+    // 원래 거리까지 돌아왔으면 상태 정리.
+    if (FMath::IsNearlyEqual(Boom->TargetArmLength, BaseArmLength))
+    {
+        bArmChanged = false;
+    }
+}
+
+void UCXPlayerGrapplingHookAbility::RestoreArmLength()
+{
+    if (!bArmChanged || !GrapplingCameraBoom.IsValid())
+    {
+        bArmChanged = false;
+        return;
+    }
+
+    // 이미 원래 거리로 돌아가는 중이면 그대로 둠.
+    const bool bReturning = ArmNextTarget < 0.0f && FMath::IsNearlyEqual(ArmTo, BaseArmLength);
+    if (!bReturning)
+    {
+        StartArmBlend(BaseArmLength, ArmReturnTime);
+    }
+}
+
 void UCXPlayerGrapplingHookAbility::HoldFlightPoseUntilLanded()
 {
     if (!IsActive() || GrapplingPhase != ECXGrapplingPhase::Flying)
@@ -527,5 +739,100 @@ void UCXPlayerGrapplingHookAbility::ResumeGrapplingMontage()
     if (IsValid(AnimInstance))
     {
         AnimInstance->Montage_Resume(GrapplingMontage);
+    }
+}
+
+void UCXPlayerGrapplingHookAbility::StartFaceGoal()
+{
+    ACXFieldPlayerCharacter* Character = GrapplingCharacter.Get();
+    UWorld* World = GetWorld();
+    if (!IsValid(Character) || !IsValid(World))
+    {
+        return;
+    }
+
+    // 착지 지점 방향의 수평 성분만 사용 (위아래로 기울지 않게).
+    const FVector FaceDirection = (GrapplingGoal - Character->GetActorLocation()).GetSafeNormal2D();
+    if (FaceDirection.IsNearlyZero())
+    {
+        return;
+    }
+
+    FaceFromRot = Character->GetActorQuat();
+    FaceToRot = FaceDirection.ToOrientationQuat();
+    FaceStartTime = World->GetTimeSeconds();
+
+    World->GetTimerManager().SetTimer(FaceGoalTimerHandle, this, &ThisClass::TickFaceGoal, 0.016f, true);
+}
+
+void UCXPlayerGrapplingHookAbility::TickFaceGoal()
+{
+    ACXFieldPlayerCharacter* Character = GrapplingCharacter.Get();
+    UWorld* World = GetWorld();
+    if (!IsValid(Character) || !IsValid(World))
+    {
+        if (World)
+        {
+            World->GetTimerManager().ClearTimer(FaceGoalTimerHandle);
+        }
+        return;
+    }
+
+    const float Alpha = FMath::Clamp((World->GetTimeSeconds() - FaceStartTime) / FMath::Max(FaceGoalTime, KINDA_SMALL_NUMBER), 0.0f, 1.0f);
+    Character->SetActorRotation(FQuat::Slerp(FaceFromRot, FaceToRot, FMath::InterpEaseOut(0.0f, 1.0f, Alpha, 2.0f)));
+
+    if (Alpha >= 1.0f)
+    {
+        World->GetTimerManager().ClearTimer(FaceGoalTimerHandle);
+    }
+}
+
+void UCXPlayerGrapplingHookAbility::FinishFaceGoal()
+{
+    UWorld* World = GetWorld();
+    if (!IsValid(World) || !World->GetTimerManager().IsTimerActive(FaceGoalTimerHandle))
+    {
+        return;
+    }
+
+    World->GetTimerManager().ClearTimer(FaceGoalTimerHandle);
+
+    if (ACXFieldPlayerCharacter* Character = GrapplingCharacter.Get())
+    {
+        Character->SetActorRotation(FaceToRot);
+    }
+}
+
+void UCXPlayerGrapplingHookAbility::LockFlightRotation()
+{
+    ACXFieldPlayerCharacter* Character = GrapplingCharacter.Get();
+    UCharacterMovementComponent* Movement = IsValid(Character) ? Character->GetCharacterMovement() : nullptr;
+    if (!IsValid(Movement) || bRotationLocked)
+    {
+        return;
+    }
+
+    bSavedOrientRotationToMovement = Movement->bOrientRotationToMovement;
+    bSavedUseControllerDesiredRotation = Movement->bUseControllerDesiredRotation;
+
+    Movement->bOrientRotationToMovement = false;
+    Movement->bUseControllerDesiredRotation = false;
+    bRotationLocked = true;
+}
+
+void UCXPlayerGrapplingHookAbility::RestoreFlightRotation()
+{
+    if (!bRotationLocked)
+    {
+        return;
+    }
+    bRotationLocked = false;
+
+    ACXFieldPlayerCharacter* Character = GrapplingCharacter.Get();
+    UCharacterMovementComponent* Movement = IsValid(Character) ? Character->GetCharacterMovement() : nullptr;
+    if (IsValid(Movement))
+    {
+        Movement->bOrientRotationToMovement = bSavedOrientRotationToMovement;
+        Movement->bUseControllerDesiredRotation = bSavedUseControllerDesiredRotation;
     }
 }
