@@ -12,6 +12,7 @@ class UArrowComponent;
 class UCameraComponent;
 class ACXCombatCharacterBase;
 class UCXCombatCommandMenuComponent;
+class UCXDamageNumberComponent;
 
 /**
  * 전투 아레나 (전투 서브레벨에 1개 배치)
@@ -66,6 +67,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
 	TObjectPtr<UCXCombatCommandMenuComponent> CommandMenu;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI")
+	TObjectPtr<UCXDamageNumberComponent> DamageNumber;
 
 private:
 	// 생성한 전투원 (레벨에 저장되지 않도록 Transient)

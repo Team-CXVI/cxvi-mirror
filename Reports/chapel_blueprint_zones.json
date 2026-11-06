@@ -1,0 +1,561 @@
+{
+  "destination": "/Game/CXVI/Environment/Blueprints/Assemblies",
+  "sourceLevel": "/Game/IthrisCemetery/Levels/Showcase/Persistent_01",
+  "originalActorsPreserved": true,
+  "sourceActorCount": 474,
+  "directStaticMeshCount": 458,
+  "childActorCount": 16,
+  "nestedStaticMeshCount": 208,
+  "zones": [
+    {
+      "name": "BP_Chapel_Building",
+      "label": "채플 본체",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_Building",
+      "sourceActors": 19,
+      "restoreTransform": {
+        "location": {
+          "x": -1102.1253662109375,
+          "y": -2370.400146484375,
+          "z": 486.12750244140625
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_Building",
+        "directMeshes": 19,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_FrontStairs",
+      "label": "정면 계단",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_FrontStairs",
+      "sourceActors": 76,
+      "restoreTransform": {
+        "location": {
+          "x": -956.4304536518298,
+          "y": -1234.000787032278,
+          "z": 162.8804931640625
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_FrontStairs",
+        "directMeshes": 76,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_LeftUpperTerrace",
+      "label": "왼쪽 높은 테라스",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftUpperTerrace",
+      "sourceActors": 97,
+      "restoreTransform": {
+        "location": {
+          "x": -2375.9320131282216,
+          "y": -2040.7271804023035,
+          "z": 458.39697265625
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftUpperTerrace",
+        "directMeshes": 97,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_RightTerrace",
+      "label": "오른쪽 테라스",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RightTerrace",
+      "sourceActors": 11,
+      "restoreTransform": {
+        "location": {
+          "x": -650.4164983575994,
+          "y": -1744.0425248579545,
+          "z": 200
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RightTerrace",
+        "directMeshes": 11,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_SharedFoundation",
+      "label": "공유 기단",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_SharedFoundation",
+      "sourceActors": 9,
+      "restoreTransform": {
+        "location": {
+          "x": -1603.8108859592014,
+          "y": -1486.3516777886284,
+          "z": 500
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_SharedFoundation",
+        "directMeshes": 9,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_LeftAccessStairs",
+      "label": "왼쪽 접근 계단과 하부",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftAccessStairs",
+      "sourceActors": 46,
+      "restoreTransform": {
+        "location": {
+          "x": -2000.4317520805027,
+          "y": -1126.7687245244565,
+          "z": 181.1358184814453
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftAccessStairs",
+        "directMeshes": 46,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_LowerApproachStairs",
+      "label": "하단 접근 계단",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LowerApproachStairs",
+      "sourceActors": 36,
+      "restoreTransform": {
+        "location": {
+          "x": -726.9252285427517,
+          "y": -581.2195222642687,
+          "z": 0
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LowerApproachStairs",
+        "directMeshes": 36,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_ForecourtStructure",
+      "label": "앞마당 연결 기단",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_ForecourtStructure",
+      "sourceActors": 22,
+      "restoreTransform": {
+        "location": {
+          "x": -680.8777208328247,
+          "y": -1219.2650736028497,
+          "z": 0
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_ForecourtStructure",
+        "directMeshes": 22,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_RoofStatues",
+      "label": "채플 상부 석상",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RoofStatues",
+      "sourceActors": 2,
+      "restoreTransform": {
+        "location": {
+          "x": -1020.5905609130859,
+          "y": -1844.6695556640625,
+          "z": 1345.22509765625
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RoofStatues",
+        "directMeshes": 2,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_FrontEntryDecor",
+      "label": "정면 입구 장식",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_FrontEntryDecor",
+      "sourceActors": 50,
+      "restoreTransform": {
+        "location": {
+          "x": -929.4096258257421,
+          "y": -1242.4574536304688,
+          "z": 347.7437438964844
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_FrontEntryDecor",
+        "directMeshes": 45,
+        "childActors": 5,
+        "nestedMeshes": 65,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_LowerApproachDecor",
+      "label": "하단 입구 장식",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LowerApproachDecor",
+      "sourceActors": 66,
+      "restoreTransform": {
+        "location": {
+          "x": -655.373218881688,
+          "y": -638.1235763160512,
+          "z": 142.661591
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LowerApproachDecor",
+        "directMeshes": 64,
+        "childActors": 2,
+        "nestedMeshes": 26,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_LeftTerraceDecor",
+      "label": "왼쪽 구역 장식",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftTerraceDecor",
+      "sourceActors": 7,
+      "restoreTransform": {
+        "location": {
+          "x": -2134.1800537109375,
+          "y": -1616.9621843610491,
+          "z": 387.7801818847656
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_LeftTerraceDecor",
+        "directMeshes": 7,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_RightRockShelfDecor",
+      "label": "오른쪽 암반 선반 장식",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RightRockShelfDecor",
+      "sourceActors": 9,
+      "restoreTransform": {
+        "location": {
+          "x": -16.2269,
+          "y": -1563.8141005555556,
+          "z": 951.300049
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RightRockShelfDecor",
+        "directMeshes": 0,
+        "childActors": 9,
+        "nestedMeshes": 117,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_VisualCards",
+      "label": "채플 주변 FX 카드",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_VisualCards",
+      "sourceActors": 16,
+      "restoreTransform": {
+        "location": {
+          "x": -1326.9322438240051,
+          "y": -1925.7434844970703,
+          "z": 429.2782287597656
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_VisualCards",
+        "directMeshes": 16,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    },
+    {
+      "name": "BP_Chapel_RearCoffinDecor",
+      "label": "후방 석관 장식",
+      "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RearCoffinDecor",
+      "sourceActors": 8,
+      "restoreTransform": {
+        "location": {
+          "x": -1972.8675842285156,
+          "y": -3278.98388671875,
+          "z": 1200.78271484375
+        },
+        "rotation": {
+          "pitch": 0,
+          "yaw": 0,
+          "roll": 0
+        },
+        "scale": {
+          "x": 1,
+          "y": 1,
+          "z": 1
+        }
+      },
+      "validation": {
+        "path": "/Game/CXVI/Environment/Blueprints/Assemblies/BP_Chapel_RearCoffinDecor",
+        "directMeshes": 8,
+        "childActors": 0,
+        "nestedMeshes": 0,
+        "saved": true
+      }
+    }
+  ],
+  "excludedActors": [
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a_5",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a4",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_Tree01a_2",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_03a_2",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_03a2",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_02b_8",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_01a_5",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_02b2_14",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_TreeBranch_03a3",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c25",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c26",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c27",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c28",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c29",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c30",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c31",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c32",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c33",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c34",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c91",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a_22",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02d_29",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a2_32",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a3",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a4",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a5",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02c_39",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01a4_52",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02d2_55",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02d3",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02d4",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a7",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a8",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a9",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a10",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a11",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a12",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a13",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a14",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock11_10",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock13",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock16",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock17",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a19",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a20",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a21",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a22",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a23_27",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_RockWall01a24",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock30",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock33",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock34",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock35",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock36",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock37",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.Rock97",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c98",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c99",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a15",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a16",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c101",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c102",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c115",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c116",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c117",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c118_8",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c119",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c120",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c121",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02b13_15",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c122_18",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01d_31",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01d2_34",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01d3",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01c_38",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a19_42",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a20",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c123",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c124",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c125",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a34_197",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a35",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a36_201",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a39",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a40",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02a45",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c289_12",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c290",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_DirtStony_02c291",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01a_19",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01a2",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01a3",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01c2_27",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_01d4_31",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a21_41",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a22",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.SM_GS_StoneCluster_02a23",
+    "/Game/IthrisCemetery/Levels/Showcase/Persistent_01.Persistent_01:PersistentLevel.BP_Stair_Assembly_C_0"
+  ]
+}

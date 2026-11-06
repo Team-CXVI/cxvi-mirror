@@ -90,28 +90,36 @@ bool UCXCombatPlayerAttributeSet::TryAvoidDamage(const FGameplayEffectModCallbac
 
 	UAbilitySystemComponent* TargetASC = GetOwningAbilitySystemComponent();
 
+	if (!TargetASC)
+	{
+		return Result;
+	}
+
 	FGameplayTagContainer DamageTags;
 	Data.EffectSpec.GetAllAssetTags(DamageTags);
 
 	const bool bCannotBeParried = DamageTags.HasTag(CXVIGameplayTags::Damage_CannotBeParried);
 
-	if (TargetASC && TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Dodging))
-	{
-		UE_LOG(LogTemp, Display, TEXT("%s 회피 성공: 데미지 %.1f 무시"), *GetNameSafe(GetOwningActor()), IncomingDamage);
+	AActor* Instigator = Data.EffectSpec.GetEffectContext().GetInstigator();
 
-		Result = true;
-	}
-
-	if (IncomingDamage > 0.f && TargetASC && !bCannotBeParried &&
+	// 패링 우선. 회피 태그가 같이 있어도 패링 성공이면 회피 알림은 보내지 않음
+	if (IncomingDamage > 0.f && !bCannotBeParried &&
 		TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Parrying))
 	{
 		SetAP(FMath::Clamp(GetAP() + 1.f, 0.f, GetMaxAP()));
 
-		AActor* Instigator = Data.EffectSpec.GetEffectContext().GetInstigator();
-
 		OnParrySucceeded.Broadcast(Instigator);
 
-		Result = true;
+		return true;
+	}
+
+	if (TargetASC->HasMatchingGameplayTag(CXVIGameplayTags::State_Combat_Dodging))
+	{
+		UE_LOG(LogTemp, Display, TEXT("%s 회피 성공: 데미지 %.1f 무시"), *GetNameSafe(GetOwningActor()), IncomingDamage);
+
+		OnDodgeSucceeded.Broadcast(Instigator);
+
+		return true;
 	}
 
 	return Result;

@@ -14,6 +14,8 @@ namespace CXVIGameplayTags
 	// CombatInputMode
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputMode_Combat_Command);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputMode_Combat_Reaction);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputMode_Combat_TargetSelect);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(InputMode_Combat_JustTiming);
 	// Input Mode (Enhanced Input 입력 모드에 넣는 태그. IMC의 Input Mode Query가 검사)
 	// InputMode.Block.*   : IMC 쿼리에 "없음" 조건 -> 태그가 있으면 IMC 제외
 	// InputMode.Context.* : IMC 쿼리에 "있음" 조건 -> 태그가 있으면 IMC 적용
@@ -35,6 +37,7 @@ namespace CXVIGameplayTags
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandRequest);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandAvailabilityChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandMenuChanged);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_DamageResult);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_PartyChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_InventoryChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_RequestAutoSave);
