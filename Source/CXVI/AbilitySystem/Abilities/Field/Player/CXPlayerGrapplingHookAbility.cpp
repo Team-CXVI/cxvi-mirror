@@ -221,6 +221,8 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
             Movement->SetMovementMode(MOVE_Falling);
         }
 
+        Character->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel2, ECR_Block);
+
     }
 
     UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
@@ -231,7 +233,7 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
     LandingSurface.Reset();
     GrapplingGoal = FVector::ZeroVector;
 
-    Character->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_GameTraceChannel2, ECR_Block);
+
 
     Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }
