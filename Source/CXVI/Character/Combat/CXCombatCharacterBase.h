@@ -58,6 +58,7 @@ public:
 
 	// Getter / Setter
 	FORCEINLINE bool GetIsCharacterAlive() const { return bIsCharacterAlive; }
+	UFUNCTION(BlueprintCallable)
 	FORCEINLINE bool GetIsTurn() const { return bIsTurn; }
 	FORCEINLINE void SetOriginTransform(const FTransform& NewTransform) { OriginTransform = NewTransform; }
 	FORCEINLINE const FTransform& GetOriginTransform() const { return OriginTransform; }
