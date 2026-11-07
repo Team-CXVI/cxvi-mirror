@@ -84,3 +84,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Scene")
 	float Duration = 0.f;
 };
+
+// Message.Level.Loading 태그로 전달하는 메시지 구조체
+// 레벨 이동의 로딩 페이즈(목적지 레벨 비동기 선로딩) 시작 / 종료
+USTRUCT(BlueprintType)
+struct CXVI_API FCXLevelLoadingMessage
+{
+	GENERATED_BODY()
+
+public:
+	// true = 로딩 페이즈 시작, false = 종료 (곧 레벨이 열림)
+	UPROPERTY(BlueprintReadOnly, Category = "Scene")
+	bool bIsLoading = false;
+};

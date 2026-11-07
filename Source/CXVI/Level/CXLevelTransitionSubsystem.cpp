@@ -8,6 +8,7 @@
 #include "Foundation/Scene/CXSceneSubsystem.h"
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Tags/CXGameplayTags.h"
+#include "Foundation/Scene/CXSceneDefinition.h"
 
 #include <Engine/AssetManager.h>
 #include <Kismet/GameplayStatics.h>
@@ -182,11 +183,11 @@ bool UCXLevelTransitionSubsystem::BeginTransition(UCXLevelDefinition* InDefiniti
 
 	OnTransitionStarted.Broadcast(InDefinition);
 
-	// 페이드 아웃은 목표 레벨 정의의 값을 사용. 끝나면 레벨 열기
-	const FTimerDelegate OnCovered = FTimerDelegate::CreateUObject(this, &ThisClass::OpenPendingLevel);
+	// 페이드 아웃은 목표 레벨 정의의 값을 사용. 끝나면 선로딩 후 레벨 열기
+	const FTimerDelegate OnCovered = FTimerDelegate::CreateUObject(this, &ThisClass::BeginPreload);
 	if (!StartCameraFade(/*bInFadeOut*/ true, InDefinition->FadeOutDuration, CoverColor, OnCovered))
 	{
-		OpenPendingLevel();
+		BeginPreload();
 	}
 
 	return true;
@@ -255,6 +256,13 @@ void UCXLevelTransitionSubsystem::HandleWorldActorsInitialized(const UWorld::FAc
 			SceneSubsystem->LoadSceneLevelsImmediately(CurrentDefinition->InitialScene);
 		}
 	}
+
+	// 새 월드와 첫 Scene 서브레벨이 열렸으므로 선로딩 참조 해제 (이후에는 월드가 직접 참조)
+	if (!PreloadedWorlds.IsEmpty())
+	{
+		UE_LOG(LogCXLevelTransition, Log, TEXT("Preloaded worlds released: %d"), PreloadedWorlds.Num());
+		PreloadedWorlds.Reset();
+	}
 }
 
 bool UCXLevelTransitionSubsystem::StartCameraFade(bool bInFadeOut, float InDuration, const FLinearColor& InColor, const FTimerDelegate& InOnComplete)
@@ -303,6 +311,112 @@ void UCXLevelTransitionSubsystem::BroadcastScreenFade(float InFromAlpha, float I
 	}
 }
 
+void UCXLevelTransitionSubsystem::BeginPreload()
+{
+	UWorld* World = GetGameInstance()->GetWorld();
+	if (nullptr == World || nullptr == PendingDefinition)
+	{
+		// 에러 처리는 OpenPendingLevel이 담당
+		OpenPendingLevel();
+		return;
+	}
+
+	// 선로딩 대상 = 목적지 레벨 + 첫 Scene 서브레벨
+	TArray<FString> CandidateNames;
+	CandidateNames.Add(PendingDefinition->Level.GetLongPackageName());
+	if (PendingDefinition->InitialScene)
+	{
+		for (const TSoftObjectPtr<UWorld>& Sublevel : PendingDefinition->InitialScene->Sublevels)
+		{
+			if (!Sublevel.IsNull())
+			{
+				CandidateNames.AddUnique(Sublevel.GetLongPackageName());
+			}
+		}
+	}
+
+	// 이미 메모리에 있는 패키지는 제외
+	// - 현재 월드가 쓰는 패키지(같은 레벨 다시 열기 / 공용 서브레벨)를 붙잡으면 LoadMap의 이전 월드 정리 검사에 걸림
+	// - 에디터 PIE에서는 에디터가 연 맵이 이미 메모리에 있음
+	TArray<FString> PackageNames;
+	for (const FString& Name : CandidateNames)
+	{
+		if (nullptr == FindPackage(nullptr, *Name))
+		{
+			PackageNames.Add(Name);
+		}
+	}
+
+	if (PackageNames.IsEmpty())
+	{
+		OpenPendingLevel();
+		return;
+	}
+
+	// 로딩 페이즈 시작
+	// 화면은 이미 가려진 상태. 이전 월드가 몇 초 더 살아 있으므로 입력 / AI / 게임 이벤트가 돌지 않도록 일시정지
+	// (비동기 로드 완료 콜백과 위젯 애니메이션은 일시정지와 무관하게 진행)
+	bIsLoadingPhase = true;
+	UGameplayStatics::SetGamePaused(World, true);
+	BroadcastLevelLoading(true);
+
+	bIsPreloading = true;
+	const uint32 Serial = ++PreloadSerial;
+	PreloadStartSeconds = FPlatformTime::Seconds();
+
+	// 완료 콜백이 요청 도중에 와도 전체 완료로 착각하지 않도록 요청 전에 개수를 먼저 확정
+	PendingPreloadCount = PackageNames.Num();
+
+	UE_LOG(LogCXLevelTransition, Log, TEXT("Preload started: %s (%d packages)"), *PendingDefinition->GetName(), PendingPreloadCount);
+
+	for (const FString& PackageName : PackageNames)
+	{
+		LoadPackageAsync(PackageName, FLoadPackageAsyncDelegate::CreateUObject(this, &ThisClass::HandlePreloadCompleted, Serial));
+	}
+}
+
+void UCXLevelTransitionSubsystem::HandlePreloadCompleted(const FName& InPackageName, UPackage* InPackage, EAsyncLoadingResult::Type InResult, uint32 InPreloadSerial)
+{
+	// 전환이 초기화된 뒤 도착한 이전 요청의 콜백
+	if (!bIsPreloading || InPreloadSerial != PreloadSerial)
+	{
+		return;
+	}
+
+	UWorld* LoadedWorld = (EAsyncLoadingResult::Succeeded == InResult && InPackage) ? UWorld::FindWorldInPackage(InPackage) : nullptr;
+	if (LoadedWorld)
+	{
+		// 패키지만 잡으면 안의 월드는 GC 대상이므로 월드 자체를 보관
+		PreloadedWorlds.Add(LoadedWorld);
+	}
+	else
+	{
+		UE_LOG(LogCXLevelTransition, Warning, TEXT("선로딩 실패: %s → 레벨을 열 때 동기로 로드합니다."), *InPackageName.ToString());
+	}
+
+	if (--PendingPreloadCount > 0)
+	{
+		return;
+	}
+
+	bIsPreloading = false;
+
+	UE_LOG(LogCXLevelTransition, Log, TEXT("Preload finished: %s (%.2fs)"),
+		*GetNameSafe(PendingDefinition), FPlatformTime::Seconds() - PreloadStartSeconds);
+
+	OpenPendingLevel();
+}
+
+void UCXLevelTransitionSubsystem::BroadcastLevelLoading(bool bInIsLoading) const
+{
+	if (UCXGameplayMessageSubsystem* Messages = GetGameInstance()->GetSubsystem<UCXGameplayMessageSubsystem>())
+	{
+		FCXLevelLoadingMessage Message;
+		Message.bIsLoading = bInIsLoading;
+		Messages->BroadcastMessage(CXVIGameplayTags::Message_Level_Loading, Message);
+	}
+}
+
 void UCXLevelTransitionSubsystem::OpenPendingLevel()
 {
 	UWorld* World = GetGameInstance()->GetWorld();
@@ -311,6 +425,15 @@ void UCXLevelTransitionSubsystem::OpenPendingLevel()
 		UE_LOG(LogCXLevelTransition, Error, TEXT("OpenPendingLevel 실패: 월드 또는 목표 레벨 정의가 없습니다."));
 		ResetTransition();
 		return;
+	}
+
+	// 로딩 페이즈 종료 : 일시정지 해제 + 로딩 UI 숨김
+	// 남은 LoadMap 블로킹 구간은 가려진 화면에서 진행 (굳은 로딩 UI가 보이지 않도록 여기서 숨김)
+	if (bIsLoadingPhase)
+	{
+		bIsLoadingPhase = false;
+		UGameplayStatics::SetGamePaused(World, false);
+		BroadcastLevelLoading(false);
 	}
 
 	OnScreenCovered.Broadcast(PendingDefinition);
@@ -357,6 +480,14 @@ void UCXLevelTransitionSubsystem::ResetTransition()
 	bIsRevealing = false;
 	PendingDefinition = nullptr;
 	PendingEntryTag = NAME_None;
+
+	// 진행 중인 선로딩 요청의 완료 콜백은 번호가 달라져 무시됨 + 보관한 월드 해제
+	// (Deinitialize에서도 호출되므로 여기서는 메시지 방송 / 일시정지 해제를 하지 않음)
+	bIsPreloading = false;
+	bIsLoadingPhase = false;
+	PendingPreloadCount = 0;
+	++PreloadSerial;
+	PreloadedWorlds.Reset();
 }
 
 #if !UE_BUILD_SHIPPING
