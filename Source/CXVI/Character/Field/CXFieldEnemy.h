@@ -102,9 +102,6 @@ protected:
 	UPROPERTY(Transient)
 	bool bAIAttacking = false;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "PreemptiveAttack")
-	TObjectPtr<class UChildActorComponent> PreemptiveAttackTrigger;
-
 	// 공격 반경.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Attack")
 	float AttackRadius;
