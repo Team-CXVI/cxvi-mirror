@@ -8,6 +8,18 @@
 
 class ACXCombatCharacterBase;
 
+USTRUCT(BlueprintType)
+struct FCXEnemySkillChoice
+{
+    GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category = "Skill")
+    FName SkillName = NAME_None;
+
+    UPROPERTY(EditAnywhere, Category = "Skill", meta = (ClampMin = "0"))
+    int32 Weight = 1;
+};
+
 /**
  * 
  */
@@ -31,6 +43,12 @@ public:
     // 전투 아레나에서 생성할 적 캐릭터 클래스
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
     TSoftClassPtr<ACXCombatCharacterBase> CombatCharacterClass;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Combat|Skill")
+    FName SkillRowPrefix = NAME_None;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Combat|Skill")
+    TArray<FCXEnemySkillChoice> Skills;
 
     // 몬스터 스탯 커브 행을 찾을 때 사용할 접두사
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Stat")

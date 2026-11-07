@@ -222,6 +222,27 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.bIsBoss = Definition->bIsBoss;
 			Entry.DisplayName = Definition->DisplayName;
 
+			// 몬스터가 사용할 스킬을 같이 넘겨줌
+			for (const FCXEnemySkillChoice& Choice : Definition->Skills)
+			{
+				const FCXSkillRow* SkillRow =
+					GameplayData.FindSkillRow(Definition->SkillRowPrefix, Choice.SkillName);
+
+				if (!SkillRow || SkillRow->AbilityClass.IsNull())
+				{
+					UE_LOG(LogCXCombat, Warning,
+						TEXT("[적 스킬] Enemy=%s Row=%s.%s 확인 필요"),
+						*EnemyId.ToString(),
+						*Definition->SkillRowPrefix.ToString(),
+						*Choice.SkillName.ToString());
+					return false;
+				}
+
+				FCXEnemySkillSpawnEntry& Skill = Entry.EnemySkills.AddDefaulted_GetRef();
+				Skill.AbilityClass = SkillRow->AbilityClass;
+				Skill.Weight = Choice.Weight;
+			}
+
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
 			Stats.MaxHealth = Row->MaxHealth;
 			Stats.CurrentHealth = Row->MaxHealth;
@@ -269,6 +290,10 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	for (const FCXCombatSpawnEntry& Entry : Params.EnemySpawns)
 	{
 		Context.AssetsToLoad.AddUnique(Entry.CharacterClass.ToSoftObjectPath());
+		for (const FCXEnemySkillSpawnEntry& Skill : Entry.EnemySkills)
+		{
+			Context.AssetsToLoad.AddUnique(Skill.AbilityClass.ToSoftObjectPath());
+		}
 	}
 
 	// 전환 중이면 PushScene이 거부함

@@ -28,6 +28,7 @@ public:
 
 	FORCEINLINE bool IsBoss() const { return bIsBoss; }
 	FORCEINLINE const FText& GetEnemyDisplayName() const { return EnemyDisplayName; }
+	FORCEINLINE void SetInitialSkills(const TArray<FCXEnemySkillSpawnEntry>& InSkills){ InitialSkills = InSkills;}
 
 protected:
 	virtual void PostInitializeComponents() override;
@@ -39,7 +40,12 @@ protected:
 
 	virtual bool ExecuteCombatAbility() override;
 
+private:
+	void GrantInitialSkills();
 
+
+
+protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
 	TObjectPtr<class UCXCombatEnemyAttributeSet> AttributeSet;
 
@@ -61,6 +67,9 @@ private:
 	bool bIsBoss = false;
 
 	FText EnemyDisplayName;
+
+	TArray<FCXEnemySkillSpawnEntry> InitialSkills;
+	TMap<FGameplayAbilitySpecHandle, int32> SkillWeights;
 
 	
 };

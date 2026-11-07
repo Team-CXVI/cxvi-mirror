@@ -64,6 +64,8 @@ void ACXCombatCharacterEnemy::PostInitializeComponents()
 
 	InitializeGAS();
 
+	GrantInitialSkills();
+
 	ASC->SetNumericAttributeBase(AttributeSet->GetMaxHealthAttribute(), InitialAttributes.MaxHealth);
 	ASC->SetNumericAttributeBase(AttributeSet->GetHealthAttribute(), InitialAttributes.CurrentHealth);
 	ASC->SetNumericAttributeBase(AttributeSet->GetCombatSpeedAttribute(), InitialAttributes.CombatSpeed);
@@ -90,36 +92,56 @@ void ACXCombatCharacterEnemy::PostInitializeComponents()
 
 void ACXCombatCharacterEnemy::SelectActionPhase()
 {
-	FScopedAbilityListLock AbilityListLock(*ASC);
-
-	FGameplayTagContainer AttackTags;
-	AttackTags.AddTag(CXVIGameplayTags::Ability_Basic_Attack);
-
-	TArray<FGameplayAbilitySpec*> MatchingAbilities;
-
-	ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(
-		AttackTags,
-		MatchingAbilities,
-		false
-	);
-
-	if (ExecutingCombatAbility.IsValid())
+	if (!IsValid(ASC) || ExecutingCombatAbility.IsValid())
 	{
 		return;
 	}
 
-	TArray<FGameplayAbilitySpec*> Candidates;
-	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
+	SelectedAttackHandle = FGameplayAbilitySpecHandle();
+
+	TArray<TPair<FGameplayAbilitySpecHandle, int32>> Candidates;
+	int64 TotalWeight = 0;
+
 	{
-		if (Spec && Spec->Ability && !Spec->IsActive())
+		FScopedAbilityListLock AbilityListLock(*ASC);
+
+		if (InitialSkills.IsEmpty())
 		{
-			Candidates.Add(Spec);
+			FGameplayTagContainer AttackTags;
+			AttackTags.AddTag(CXVIGameplayTags::Ability_Basic_Attack);
+
+			TArray<FGameplayAbilitySpec*> MatchingAbilities;
+			ASC->GetActivatableGameplayAbilitySpecsByAllMatchingTags(
+				AttackTags, MatchingAbilities, false);
+
+			for (const FGameplayAbilitySpec* Spec : MatchingAbilities)
+			{
+				if (Spec && Spec->Ability && !Spec->IsActive())
+				{
+					Candidates.Emplace(Spec->Handle, 1);
+					++TotalWeight;
+				}
+			}
+		}
+		else
+		{
+			const FGameplayAbilityActorInfo* ActorInfo = ASC->AbilityActorInfo.Get();
+
+			for (const auto& Skill : SkillWeights)
+			{
+				const FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromHandle(Skill.Key);
+				if (ActorInfo && Spec && Spec->Ability && !Spec->IsActive()
+					&& Spec->Ability->CanActivateAbility(Spec->Handle, ActorInfo))
+				{
+					Candidates.Emplace(Skill.Key, Skill.Value);
+					TotalWeight += Skill.Value;
+				}
+			}
 		}
 	}
 
-	if (Candidates.IsEmpty())
+	if (TotalWeight == 0)
 	{
-		SelectedAttackHandle = FGameplayAbilitySpecHandle();
 		UE_LOG(LogTemp, Warning, TEXT("[적 스킬 선택] %s: 사용 가능한 스킬 없음"), *GetName());
 
 		SavedMessage.Character = this;
@@ -128,12 +150,16 @@ void ACXCombatCharacterEnemy::SelectActionPhase()
 		return;
 	}
 
-	const int32 Index = FMath::RandRange(0, Candidates.Num() - 1);
-	const FGameplayAbilitySpec* Selected = Candidates[Index];
-	SelectedAttackHandle = Selected->Handle;
-
-	UE_LOG(LogTemp, Display, TEXT("[적 스킬 선택] %s: %s (후보 %d개)"),
-		*GetName(), *GetNameSafe(Selected->Ability.Get()), Candidates.Num());
+	int64 Roll = FMath::RandRange(int64{ 1 }, TotalWeight);
+	for (const auto& Candidate : Candidates)
+	{
+		Roll -= Candidate.Value;
+		if (Roll <= 0)
+		{
+			SelectedAttackHandle = Candidate.Key;
+			break;
+		}
+	}
 
 	Super::SelectActionPhase();
 }
@@ -230,6 +256,39 @@ const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() con
 bool ACXCombatCharacterEnemy::ExecuteCombatAbility()
 {
 	return TryStartCombatAbility(SelectedAttackHandle);
+}
+
+void ACXCombatCharacterEnemy::GrantInitialSkills()
+{
+	if (!HasAuthority() || !IsValid(ASC))
+	{
+		return;
+	}
+
+	for (const FCXEnemySkillSpawnEntry& Skill : InitialSkills)
+	{
+		if (Skill.Weight <= 0)
+		{
+			continue;
+		}
+
+		const TSubclassOf<UGameplayAbility> SkillClass = Skill.AbilityClass.Get();
+		if (!SkillClass || SkillClass->HasAnyClassFlags(CLASS_Abstract))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[적 스킬 등록 실패] %s / %s"),
+				*GetName(), *Skill.AbilityClass.ToString());
+			continue;
+		}
+
+		const FGameplayAbilitySpec* ExistingSpec = ASC->FindAbilitySpecFromClass(SkillClass);
+
+		const FGameplayAbilitySpecHandle Handle = ExistingSpec ? ExistingSpec->Handle : ASC->GiveAbility(FGameplayAbilitySpec(SkillClass));
+
+		if (Handle.IsValid())
+		{
+			SkillWeights.Add(Handle, Skill.Weight);
+		}
+	}
 }
 
 void ACXCombatCharacterEnemy::StartDodgeMontage()

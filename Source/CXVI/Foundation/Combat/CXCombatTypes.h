@@ -10,6 +10,7 @@ class ACXCombatCharacterBase;
 class ACXCombatArena;
 class ACXCommandCharacter;
 class UCXEnemyDefinition;
+class UCXGameplayAbilityCombatBase;
 
 //DECLARE_LOG_CATEGORY_EXTERN(LogCXCombat, Log, All);
 
@@ -84,6 +85,18 @@ struct FCXInitialAttributes
 
 };
 
+USTRUCT()
+struct FCXEnemySkillSpawnEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TSoftClassPtr<UCXGameplayAbilityCombatBase> AbilityClass;
+
+	UPROPERTY()
+	int32 Weight = 1;
+};
+
 USTRUCT(BlueprintType)
 struct CXVI_API FCXCombatSpawnEntry
 {
@@ -96,6 +109,8 @@ struct CXVI_API FCXCombatSpawnEntry
 	//// 스탯과 경험치의 출처. 클래스를 직접 지정 테스트에는 비어있을수 있다,.
 	//UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	//TObjectPtr<UCXEnemyDefinition> Definition = nullptr;
+	UPROPERTY()
+	TArray<FCXEnemySkillSpawnEntry> EnemySkills;
 
 	UPROPERTY()
 	bool bHasInitialAttributes = false;
