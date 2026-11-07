@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "CXSceneTypes.h"
+#include <Engine/StreamableManager.h>
 
 #include "CXSceneSubsystem.generated.h"
 
@@ -29,6 +30,7 @@ enum class ECXSublevelTarget : uint8
 enum class ECXSceneTransitionStep : uint8
 {
 	FadeOut,
+	LoadAssets,					// Context.AssetsToLoad 비동기 로드 (화면이 가려진 뒤)
 	ShowIncomingLevels,			// 새 Scene 레벨 Visible
 	SuspendOutgoing,
 	PushIncoming,				// 새 Scene Object 생성 + 스택 Push + Preload 등록
@@ -70,6 +72,9 @@ public:
 	float FadeInDuration = 0.f;
 
 	FLinearColor FadeColor = FLinearColor::Black;
+
+	// LoadAssets 단계의 로드 핸들. 전환이 끝나면(구조체 초기화) 해제
+	TSharedPtr<FStreamableHandle> AssetLoadHandle;
 };
 
 /**
@@ -77,6 +82,7 @@ public:
  * - 전환은 단계 목록(Steps)을 순서대로 실행. 대기가 필요한 단계에서 멈췄다가 완료 시 이어서 진행
  * - 레벨 상태는 "스택 + Resident 정의"를 기준으로 매번 계산 (Scene 간 레벨 공유도 가능)
  * - 전환은 한 번에 하나만 진행
+ * - Context.AssetsToLoad가 있으면 FadeOut 다음 LoadAssets 단계에서 비동기 로드 후 진행 (화면이 보이는 동안 동기 로드하지 않도록)
  */
 UCLASS()
 class CXVI_API UCXSceneSubsystem : public UWorldSubsystem
@@ -147,6 +153,11 @@ private:
 	// 반환값: true = 대기 시작
 	bool StartFade(bool bInFadeOut, float InDuration, const FLinearColor& InColor);
 
+	// 반환값: true = 대기 시작 (완료 시 HandleAssetsLoaded → RunNextStep), false = 로드할 것이 없거나 이미 로드됨
+	bool StartAssetLoad(const TArray<FSoftObjectPath>& InAssets);
+
+	void HandleAssetsLoaded();
+
 public:
 	FCXOnSceneEntered OnSceneEntered;
 
@@ -176,6 +187,13 @@ private:
 	FTimerHandle LevelPollHandle;
 
 	FTimerHandle FadeHandle;
+
+	// LoadAssets 단계에서 완료 콜백을 기다리는 중
+	// 요청 안에서 바로 완료 콜백이 불리는 경우(이미 로드됨)는 false 상태라 무시되고, 요청 쪽에서 즉시 진행
+	bool bIsWaitingAssets = false;
+
+	// 로드 시간 측정용 (로그)
+	double AssetLoadStartTime = 0.0;
 
 	static constexpr float LevelPollInterval = 0.02f;
 
