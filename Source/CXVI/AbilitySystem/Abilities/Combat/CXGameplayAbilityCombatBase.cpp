@@ -372,19 +372,19 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 			Spec.Data->AddDynamicAssetTag(CXVIGameplayTags::Damage_CannotBeParried);
 		}
 
-		if (IsValid(CurrentHit.HitFX.Get()) &&
-			IsValid(Target) &&
-			IsValid(TargetASC))
+		
+
+		UObject* HitFXAsset = CurrentHit.HitCascadeFX.Get();
+		if (!IsValid(HitFXAsset))
+		{
+			HitFXAsset = CurrentHit.HitFX.Get();
+		}
+
+		if (IsValid(HitFXAsset) && IsValid(Target) && IsValid(TargetASC))
 		{
 			FGameplayCueParameters Parameters;
-
-			// 이번 타격에 사용할 Niagara System
-			Parameters.SourceObject = CurrentHit.HitFX.Get();
-
-			// FX를 생성할 월드 위치
+			Parameters.SourceObject = HitFXAsset;
 			Parameters.Location = Target->GetActorLocation();
-
-			// 공격자 정보
 			Parameters.Instigator = Attacker;
 			Parameters.EffectCauser = Attacker;
 

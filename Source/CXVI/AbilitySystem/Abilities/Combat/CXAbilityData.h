@@ -20,6 +20,9 @@ struct FCXAttackHitData
 	// 해당 타격이 대상에게 재생할 이펙트
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UNiagaraSystem> HitFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<UParticleSystem> HitCascadeFX;
 };
 
 UENUM(BlueprintType)
