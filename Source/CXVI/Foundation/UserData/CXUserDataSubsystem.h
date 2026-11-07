@@ -99,6 +99,29 @@ public:
 	// 레벨 / 경험치 변경. 현재 HP가 새 최대 HP보다 크면 최대 HP로 맞춤
 	void SetMemberLevel(int32 InMemberIndex, int32 InLevel, int32 InExp);
 
+	// Exp / Level Up
+public:
+	// 현재 레벨에서 다음 레벨까지 필요한 경험치 (CT_CharacterStat <StatRowPrefix>.RequiredExp, X = 현재 레벨)
+	// 0 이하면 최대 레벨(또는 데이터 누락)로 보고 레벨업하지 않음
+	UFUNCTION(BlueprintPure, Category = "UserData|Exp")
+	int32 GetMemberRequiredExp(int32 InMemberIndex) const;
+
+	// 파티원 전원에게 같은 경험치 지급 (전투 불능 파티원 포함) 후 레벨업 처리
+	// return : 레벨업한 파티원 수
+	UFUNCTION(BlueprintCallable, Category = "UserData|Exp")
+	int32 AddPartyExp(int32 InExp);
+
+	// 파티원 1명에게 경험치 지급 후 레벨업 처리
+	// return : 오른 레벨 수
+	UFUNCTION(BlueprintCallable, Category = "UserData|Exp")
+	int32 AddMemberExp(int32 InMemberIndex, int32 InExp);
+
+	// 현재 경험치를 보고 필요 경험치를 넘는 만큼 레벨업 (여러 단계 가능). 남은 경험치는 다음 레벨 구간으로 이월
+	// 레벨업하면 새 최대 HP로 회복 (전투 불능이어도 회복)
+	// return : 오른 레벨 수
+	UFUNCTION(BlueprintCallable, Category = "UserData|Exp")
+	int32 TryLevelUpMember(int32 InMemberIndex);
+
 	// Inventory
 public:
 	const FCXInventory& GetInventory() const { return UserData.Inventory; }
@@ -154,6 +177,9 @@ private:
 	void LoadCharacterDefinitions();
 
 	float CalculateMaxHealth(const FCXPartyMemberState& InMember) const;
+
+	// 0 이하 = 최대 레벨 또는 데이터 누락
+	int32 CalculateRequiredExp(const FCXPartyMemberState& InMember) const;
 
 	// HP를 0 ~ 최대 HP로 맞춤. 최대 HP를 계산할 수 없으면(데이터 누락) 상한 없이 반환 + 경고
 	float ClampHealth(const FCXPartyMemberState& InMember, float InHealth) const;
