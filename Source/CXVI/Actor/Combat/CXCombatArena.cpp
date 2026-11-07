@@ -288,7 +288,7 @@ bool ACXCombatArena::SpawnParty(const TArray<FCXCombatSpawnEntry>& InEntries, bo
 			}
 
 			SpawnParams.CustomPreSpawnInitialization =
-				[bInPlayerParty, Stats = Entry.InitialAttributes, SkillPrefix = Entry.SkillRowPrefix, bIsBoss = Entry.bIsBoss, DisplayName = Entry.DisplayName](AActor* Actor)
+				[bInPlayerParty, EnemySkills = Entry.EnemySkills, Stats = Entry.InitialAttributes, SkillPrefix = Entry.SkillRowPrefix, bIsBoss = Entry.bIsBoss, DisplayName = Entry.DisplayName](AActor* Actor)
 				{
 					if (bInPlayerParty)
 					{
@@ -302,6 +302,7 @@ bool ACXCombatArena::SpawnParty(const TArray<FCXCombatSpawnEntry>& InEntries, bo
 						Enemy->SetInitialAttributes(Stats);
 						Enemy->SetIsBoss(bIsBoss);
 						Enemy->SetEnemyDisplayName(DisplayName);
+						Enemy->SetInitialSkills(EnemySkills);
 					}
 				};
 		}

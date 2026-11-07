@@ -77,7 +77,7 @@ void UCXCombatAttributeSetBase::PostGameplayEffectExecute(const FGameplayEffectM
 		}
 
 		bool bIsCritical = false;
-		const float FinalDamage = CalculateFinalDamage(Data, IncomingDamage, bIsCritical);
+		const float FinalDamage = FMath::RoundToFloat(CalculateFinalDamage(Data, IncomingDamage, bIsCritical));
 
 		if (FinalDamage <= 0.f)
 		{
