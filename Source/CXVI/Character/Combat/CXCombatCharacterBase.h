@@ -229,8 +229,9 @@ protected:
 	// 공격자의 공격상태
 	bool bIncomingAttackInProgress = false;
 
-	// 패리 입력가능 시간
-	double NextParryAllowedTime = 0.0f;
+	// 방어 입력가능 시간
+	double NextDefenseAllowedTime = 0.f;
+
 
 
 protected:

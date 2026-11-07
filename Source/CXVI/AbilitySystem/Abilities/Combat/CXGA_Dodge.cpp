@@ -26,7 +26,7 @@ UCXGA_Dodge::UCXGA_Dodge()
 	SetAssetTags(Tags);
 }
 
-void UCXGA_Dodge::FinishSuccessfulParry()
+void UCXGA_Dodge::FinishSuccessfulReaction()
 {
 	UWorld* World = GetWorld();
 	if (!World || !IsActive() || FinishParryTimerHandle.IsValid())
@@ -126,7 +126,6 @@ void UCXGA_Dodge::OnAbilityInterrupted()
 
 void UCXGA_Dodge::RegisterMontageTask()
 {
-	const bool bIsParry = GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry);
 
 	// 몽타주를 재생할 Task                                         
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
@@ -135,7 +134,10 @@ void UCXGA_Dodge::RegisterMontageTask()
 		Montage,		// 재생할 몽타주
 		AnimationSpeed,					// 재생 속도 (1.f 이 기본속도)
 		NAME_None,
-		!bIsParry
+		false,
+		1.f,
+		0.f,
+		true
 	);
 
 	if (!MontageTask)

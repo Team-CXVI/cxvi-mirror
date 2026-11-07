@@ -452,6 +452,16 @@ bool ACXCombatCharacterPlayer::ActionPhase()
 	return true;
 }
 
+void ACXCombatCharacterPlayer::StartHitReactMontage()
+{
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (nullptr == AnimInstance)
+	{
+		return;
+	}
+	AnimInstance->Montage_Play(HitReactMontage);
+}
+
 //bool ACXCombatCharacterPlayer::ShouldApproachTarget() const
 //{
 //	const FCXActionSelection& Action = GetPendingAction();

@@ -256,7 +256,7 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 		return;
 	}
 
-	NextParryAllowedTime = 0.0;
+	NextDefenseAllowedTime = 0.f;
 
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InInstigator);
 	if (Attacker != CounterAttackTarget)
@@ -280,7 +280,7 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 	{
 		if (UCXGA_Dodge* ParryAbility = Cast<UCXGA_Dodge>(Spec->GetPrimaryInstance()))
 		{
-			ParryAbility->FinishSuccessfulParry();
+			ParryAbility->FinishSuccessfulReaction();
 		}
 	}
 
@@ -289,6 +289,22 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 
 void ACXCombatCharacterBase::HandleDodgeSucceeded(AActor* InInstigator)
 {
+	if (HasAuthority() && IsValid(ASC))
+	{
+		const FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromHandle(ExecutingCombatAbility);
+
+		if (Spec && Spec->Ability && Spec->IsActive() &&
+			Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Dodge) &&
+			!Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
+		{
+			if (UCXGA_Dodge* Dodge = Cast<UCXGA_Dodge>(Spec->GetPrimaryInstance()))
+			{
+				NextDefenseAllowedTime = 0.0;
+				Dodge->FinishSuccessfulReaction();
+			}
+		}
+	}
+
 	BroadcastDamageResult(InInstigator, ECXDamageResult::Dodged, 0.f);
 	StartDodgeMontage();
 }
@@ -493,6 +509,18 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		return false;
 	}
 
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextDefenseAllowedTime)
+	{
+		return false;
+	}
+
 	FScopedAbilityListLock AbilityListLock(*ASC);
 
 	FGameplayTagContainer DodgeTag;
@@ -508,14 +536,10 @@ bool ACXCombatCharacterBase::DodgeAbility()
 
 	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
 	{
-		if (!Spec || !Spec->Ability)
+		if (!Spec || !Spec->Ability || Spec->IsActive() ||
+			Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
 		{
 			continue;
-		}
-
-		if (Spec->IsActive())
-		{
-			return false;
 		}
 
 		// 캐릭터당 하나의 행동만 실행.
@@ -530,8 +554,12 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
+		const double PreviousDefenseAllowedTime = NextDefenseAllowedTime;
+		NextDefenseAllowedTime = Now + (bIncomingAttackInProgress ? 2.0 : 1.0);
+
 		if (!ASC->TryActivateAbility(Handle))
 		{
+			NextDefenseAllowedTime = PreviousDefenseAllowedTime;
 			CurrentActivatingHandles.Remove(Handle);
 			ExecutingCombatAbility = FGameplayAbilitySpecHandle();
 			bDoingAction = false;
@@ -568,10 +596,10 @@ bool ACXCombatCharacterBase::ParryAbility()
 	}
 
 	const double Now = World->GetTimeSeconds();
-	if (Now < NextParryAllowedTime)
+	if (Now < NextDefenseAllowedTime)
 	{
 		UE_LOG(LogTemp, Display, TEXT("[패리] %s / 남은 쿨타임 %.2f초"),
-			*GetName(), NextParryAllowedTime - Now);
+			*GetName(), NextDefenseAllowedTime - Now);
 		return false;
 	}
 
@@ -612,13 +640,13 @@ bool ACXCombatCharacterBase::ParryAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
-		const double PreviousParryAllowedTime = NextParryAllowedTime;
+		const double PreviousParryAllowedTime = NextDefenseAllowedTime;
 		const double CooldownSeconds = bIncomingAttackInProgress ? 2.0 : 1.0;
-		NextParryAllowedTime = Now + CooldownSeconds;
+		NextDefenseAllowedTime = Now + CooldownSeconds;
 
 		if (!ASC->TryActivateAbility(Handle))
 		{
-			NextParryAllowedTime = PreviousParryAllowedTime;
+			NextDefenseAllowedTime = PreviousParryAllowedTime;
 			CurrentActivatingHandles.Remove(Handle);
 			ExecutingCombatAbility = FGameplayAbilitySpecHandle();
 			bDoingAction = false;

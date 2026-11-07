@@ -18,7 +18,7 @@ class CXVI_API UCXGA_Dodge : public UGameplayAbility
 public:
 	UCXGA_Dodge();
 
-	void FinishSuccessfulParry();
+	void FinishSuccessfulReaction();
 
 private:
 	virtual void ActivateAbility(
