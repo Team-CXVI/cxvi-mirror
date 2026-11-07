@@ -25,6 +25,12 @@ namespace CXUserData
 	// 최대 HP 커브 행 이름의 스탯 부분 (<StatRowPrefix>.MaxHealth)
 	static const FName MaxHealthStatName(TEXT("MaxHealth"));
 
+	// 레벨업 필요 경험치 커브 행 이름의 스탯 부분 (<StatRowPrefix>.RequiredExp, X = 현재 레벨)
+	static const FName RequiredExpStatName(TEXT("RequiredExp"));
+
+	// 한 번의 레벨업 처리에서 오를 수 있는 최대 레벨 수 (데이터 실수로 인한 과도한 반복 방지)
+	static constexpr int32 MaxLevelUpsPerCall = 100;
+
 	// 싱글 플레이 기준 저장 유저 인덱스
 	static constexpr int32 SaveUserIndex = 0;
 }
@@ -351,6 +357,99 @@ void UCXUserDataSubsystem::SetMemberLevel(int32 InMemberIndex, int32 InLevel, in
 	BroadcastPartyChanged(InMemberIndex);
 }
 
+int32 UCXUserDataSubsystem::GetMemberRequiredExp(int32 InMemberIndex) const
+{
+	return UserData.Party.IsValidIndex(InMemberIndex) ? CalculateRequiredExp(UserData.Party[InMemberIndex]) : 0;
+}
+
+int32 UCXUserDataSubsystem::AddPartyExp(int32 InExp)
+{
+	if (InExp <= 0)
+	{
+		return 0;
+	}
+
+	int32 LeveledUpMemberCount = 0;
+	for (int32 MemberIndex = 0; MemberIndex < UserData.Party.Num(); ++MemberIndex)
+	{
+		if (AddMemberExp(MemberIndex, InExp) > 0)
+		{
+			++LeveledUpMemberCount;
+		}
+	}
+
+	return LeveledUpMemberCount;
+}
+
+int32 UCXUserDataSubsystem::AddMemberExp(int32 InMemberIndex, int32 InExp)
+{
+	if (false == UserData.Party.IsValidIndex(InMemberIndex) || InExp <= 0)
+	{
+		return 0;
+	}
+
+	FCXPartyMemberState& Member = UserData.Party[InMemberIndex];
+	Member.Exp = static_cast<int32>(FMath::Min<int64>(static_cast<int64>(Member.Exp) + InExp, MAX_int32));
+
+	UE_LOG(LogCXUserData, Display, TEXT("[경험치] %s +%d -> Lv.%d EXP=%d/%d"),
+		*Member.CharacterId.ToString(), InExp, Member.Level, Member.Exp, CalculateRequiredExp(Member));
+
+	const int32 LevelsGained = TryLevelUpMember(InMemberIndex);
+	if (0 == LevelsGained)
+	{
+		// 레벨업하면 TryLevelUpMember에서 방송
+		BroadcastPartyChanged(InMemberIndex);
+	}
+
+	return LevelsGained;
+}
+
+int32 UCXUserDataSubsystem::TryLevelUpMember(int32 InMemberIndex)
+{
+	if (false == UserData.Party.IsValidIndex(InMemberIndex))
+	{
+		return 0;
+	}
+
+	FCXPartyMemberState& Member = UserData.Party[InMemberIndex];
+	const int32 OldLevel = Member.Level;
+
+	for (int32 Step = 0; Step < CXUserData::MaxLevelUpsPerCall; ++Step)
+	{
+		const int32 RequiredExp = CalculateRequiredExp(Member);
+		if (RequiredExp <= 0 || Member.Exp < RequiredExp)
+		{
+			break;
+		}
+
+		Member.Exp -= RequiredExp;
+		++Member.Level;
+	}
+
+	const int32 LevelsGained = Member.Level - OldLevel;
+	if (LevelsGained <= 0)
+	{
+		return 0;
+	}
+
+	// 레벨업 시 새 최대 HP로 회복 (최대 HP를 계산할 수 없으면 현재 HP 유지)
+	const float MaxHealth = CalculateMaxHealth(Member);
+	if (MaxHealth > 0.f)
+	{
+		Member.CurrentHealth = MaxHealth;
+	}
+	else
+	{
+		Member.CurrentHealth = ClampHealth(Member, Member.CurrentHealth);
+	}
+
+	UE_LOG(LogCXUserData, Display, TEXT("[레벨업] %s Lv.%d -> Lv.%d EXP=%d HP=%.1f"),
+		*Member.CharacterId.ToString(), OldLevel, Member.Level, Member.Exp, Member.CurrentHealth);
+
+	BroadcastPartyChanged(InMemberIndex);
+	return LevelsGained;
+}
+
 int32 UCXUserDataSubsystem::GetItemCount(FName InItemId) const
 {
 	return UserData.Inventory.GetCount(InItemId);
@@ -605,6 +704,19 @@ float UCXUserDataSubsystem::CalculateMaxHealth(const FCXPartyMemberState& InMemb
 	}
 
 	return GameplayData->EvaluateCharacterStat(Definition->StatRowPrefix, CXUserData::MaxHealthStatName, InMember.Level);
+}
+
+int32 UCXUserDataSubsystem::CalculateRequiredExp(const FCXPartyMemberState& InMember) const
+{
+	const UCXCharacterDefinition* Definition = GetCharacterDefinition(InMember.CharacterId);
+	const UCXGameplayDataSubsystem* GameplayData = GetGameInstance()->GetSubsystem<UCXGameplayDataSubsystem>();
+	if (nullptr == Definition || nullptr == GameplayData)
+	{
+		return 0;
+	}
+
+	const float RequiredExp = GameplayData->EvaluateCharacterStat(Definition->StatRowPrefix, CXUserData::RequiredExpStatName, InMember.Level);
+	return FMath::IsFinite(RequiredExp) ? FMath::RoundToInt(RequiredExp) : 0;
 }
 
 float UCXUserDataSubsystem::ClampHealth(const FCXPartyMemberState& InMember, float InHealth) const

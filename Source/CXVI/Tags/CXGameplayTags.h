@@ -87,4 +87,7 @@ namespace CXVIGameplayTags
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Type_EnergyTint);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Type_ReviveTint);
 
+	// Cue
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Combat_Hit);
+
 }
