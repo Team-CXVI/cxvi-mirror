@@ -11,6 +11,7 @@
 
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
+#include "TimerManager.h"
 
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGA_Dodge)
@@ -23,6 +24,18 @@ UCXGA_Dodge::UCXGA_Dodge()
 	Tags.AddTag(CXVIGameplayTags::Ability_Dodge);
 
 	SetAssetTags(Tags);
+}
+
+void UCXGA_Dodge::FinishSuccessfulParry()
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsActive() || FinishParryTimerHandle.IsValid())
+	{
+		return;
+	}
+
+	FinishParryTimerHandle = World->GetTimerManager().SetTimerForNextTick(
+		this, &UCXGA_Dodge::OnAbilityCompleted);
 }
 
 void UCXGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
@@ -73,6 +86,11 @@ bool UCXGA_Dodge::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, co
 
 void UCXGA_Dodge::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(FinishParryTimerHandle);
+	}
+
 	// 회피가 일찍 종료되거나 취소되면 남은 판정도 제거
 	if (DodgeWindowHandle.IsValid())
 	{
@@ -108,13 +126,16 @@ void UCXGA_Dodge::OnAbilityInterrupted()
 
 void UCXGA_Dodge::RegisterMontageTask()
 {
+	const bool bIsParry = GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry);
+
 	// 몽타주를 재생할 Task                                         
 	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(
 		this,					// 사용할 어빌리티
 		NAME_None,				// Task 이름인데 별도로 지정X
 		Montage,		// 재생할 몽타주
 		AnimationSpeed,					// 재생 속도 (1.f 이 기본속도)
-		NAME_None
+		NAME_None,
+		!bIsParry
 	);
 
 	if (!MontageTask)

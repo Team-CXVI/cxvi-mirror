@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
+#include "Engine/TimerHandle.h"
 #include "CXGA_Dodge.generated.h"
 
 /**
@@ -16,6 +17,8 @@ class CXVI_API UCXGA_Dodge : public UGameplayAbility
 	
 public:
 	UCXGA_Dodge();
+
+	void FinishSuccessfulParry();
 
 private:
 	virtual void ActivateAbility(
@@ -67,4 +70,6 @@ private:
 
 	UPROPERTY(EditDefaultsOnly, Category = "Animation")
 	float AnimationSpeed = 1.f;
+
+	FTimerHandle FinishParryTimerHandle;
 };

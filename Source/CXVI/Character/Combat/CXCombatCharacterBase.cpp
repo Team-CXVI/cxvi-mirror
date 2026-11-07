@@ -9,6 +9,7 @@
 #include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 #include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
+#include "AbilitySystem/Abilities/Combat/CXGA_Dodge.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -255,6 +256,8 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 		return;
 	}
 
+	NextParryAllowedTime = 0.0;
+
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InInstigator);
 	if (Attacker != CounterAttackTarget)
 	{
@@ -268,6 +271,18 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 	Message.MessageType = ECXCombatMessageType::ParrySucceeded;
 
 	CombatMessageResponse(Message);
+
+	const FGameplayAbilitySpec* Spec =
+		ASC->FindAbilitySpecFromHandle(ExecutingCombatAbility);
+
+	if (Spec && Spec->Ability &&
+		Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
+	{
+		if (UCXGA_Dodge* ParryAbility = Cast<UCXGA_Dodge>(Spec->GetPrimaryInstance()))
+		{
+			ParryAbility->FinishSuccessfulParry();
+		}
+	}
 
 	BroadcastDamageResult(InInstigator, ECXDamageResult::Parried, 0.f);
 }
@@ -546,6 +561,20 @@ bool ACXCombatCharacterBase::ParryAbility()
 		return false;
 	}
 
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextParryAllowedTime)
+	{
+		UE_LOG(LogTemp, Display, TEXT("[패리] %s / 남은 쿨타임 %.2f초"),
+			*GetName(), NextParryAllowedTime - Now);
+		return false;
+	}
+
 	FScopedAbilityListLock AbilityListLock(*ASC);
 
 	FGameplayTagContainer DodgeTag;
@@ -583,14 +612,21 @@ bool ACXCombatCharacterBase::ParryAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
+		const double PreviousParryAllowedTime = NextParryAllowedTime;
+		const double CooldownSeconds = bIncomingAttackInProgress ? 2.0 : 1.0;
+		NextParryAllowedTime = Now + CooldownSeconds;
+
 		if (!ASC->TryActivateAbility(Handle))
 		{
+			NextParryAllowedTime = PreviousParryAllowedTime;
 			CurrentActivatingHandles.Remove(Handle);
 			ExecutingCombatAbility = FGameplayAbilitySpecHandle();
 			bDoingAction = false;
-
 			return false;
 		}
+
+		UE_LOG(LogTemp, Display, TEXT("[패리] %s / 쿨타임 %.1f초 시작"),
+			*GetName(), CooldownSeconds);
 		return true;
 	}
 

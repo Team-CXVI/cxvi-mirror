@@ -66,7 +66,16 @@ public:
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
 	FORCEINLINE void SetDoingAction(bool NewValue) { bDoingAction = NewValue; }
 	FORCEINLINE bool GetIsDefenseTarget() const { return bIsDefenseTarget; }
-	FORCEINLINE void SetIsDefenseTarget(bool NewValue, bool bAllowParry = true) { bIsDefenseTarget = NewValue; bCanParryIncomingAttack = NewValue && bAllowParry; }
+	FORCEINLINE void SetIsDefenseTarget(bool NewValue, bool bAllowParry = true)
+	{ 
+		bIsDefenseTarget = NewValue; 
+		bCanParryIncomingAttack = NewValue && bAllowParry; 
+		bIncomingAttackInProgress = false;
+	}
+	FORCEINLINE void SetIncomingAttackInProgress(bool bInProgress)
+	{
+		bIncomingAttackInProgress = bInProgress;
+	}
 	FORCEINLINE bool GetCounterAttackPending() const { return bCounterAttackPending; }
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
@@ -216,6 +225,13 @@ protected:
 	bool bWaitingForReturn = false;
 
 	bool bCanParryIncomingAttack = false;
+
+	// 공격자의 공격상태
+	bool bIncomingAttackInProgress = false;
+
+	// 패리 입력가능 시간
+	double NextParryAllowedTime = 0.0f;
+
 
 protected:
 	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
