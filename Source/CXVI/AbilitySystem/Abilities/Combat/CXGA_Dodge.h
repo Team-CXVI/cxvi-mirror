@@ -20,6 +20,7 @@ public:
 
 	void FinishSuccessfulReaction();
 
+
 private:
 	virtual void ActivateAbility(
 		const FGameplayAbilitySpecHandle Handle,
