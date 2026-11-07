@@ -258,7 +258,9 @@ bool ACXCombatArena::SpawnParty(const TArray<FCXCombatSpawnEntry>& InEntries, bo
 	for (int32 Index = 0; Index < InEntries.Num(); ++Index)
 	{
 		const FCXCombatSpawnEntry& Entry = InEntries[Index];
-		const auto CharacterClass = Entry.CharacterClass;
+
+		// Scene 전환의 LoadAssets 단계에서 이미 로드됨. 로드 실패 시 nullptr → 아래 검사에서 실패 처리
+		const TSubclassOf<ACXCombatCharacterBase> CharacterClass = Entry.CharacterClass.Get();
 
 		//const TSubclassOf<ACXCombatCharacterBase> CharacterClass = InEntries[Index];
 		if (!CharacterClass || CharacterClass->HasAnyClassFlags(CLASS_Abstract))

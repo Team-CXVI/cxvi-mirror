@@ -39,6 +39,12 @@ public:
 	// 타입을 제한하고 싶으면 meta = (BaseStruct = "Script/CXVI.BaseStructName") 메타 지정자를 추가
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Scene")
 	FInstancedStruct Payload;
+
+	// 화면이 가려진 뒤(FadeOut 다음) 새 Scene 진입 전에 비동기로 로드할 에셋
+	// - 비어 있으면 로드 단계를 건너뜀
+	// - 로드 핸들은 전환이 끝나면 해제. 그 뒤에도 필요하면 사용하는 쪽(스폰된 액터 등)이 참조를 가져야 함
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Scene")
+	TArray<FSoftObjectPath> AssetsToLoad;
 };
 
 /** Scene 활성 중에 적용할 입력 매핑*/

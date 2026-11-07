@@ -90,7 +90,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		for (const auto& PlayerClass : InPlayerClasses)
 		{
 			FCXCombatSpawnEntry& Entry = Params.PlayerClasses.AddDefaulted_GetRef();
-			Entry.CharacterClass = PlayerClass;
+			Entry.CharacterClass = TSoftClassPtr<ACXCombatCharacterBase>(PlayerClass.Get());
 		}
 	}
 	else
@@ -119,13 +119,12 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 
 			const UCXCharacterDefinition* Definition = UserData->LoadCharacterDefinition(Member.CharacterId);
 
-			UClass* PlayerClass = Definition ? Definition->CombatCharacterClass.LoadSynchronous() : nullptr;
-
-			if (!PlayerClass || !PlayerClass->IsChildOf(ACXCombatCharacterPlayer::StaticClass()) ||
-				PlayerClass->HasAnyClassFlags(CLASS_Abstract))
+			// 클래스는 경로만 확인. 로드는 화면이 가려진 뒤 Scene 전환의 LoadAssets 단계에서 비동기로 처리
+			// (타입 / Abstract 검사는 스폰 시 ACXCombatArena::SpawnParty에서)
+			if (nullptr == Definition || Definition->CombatCharacterClass.IsNull())
 			{
-				UE_LOG(LogCXCombat, Warning, TEXT("[아군 스폰] 최대 HP 조회 실패. ID=%s Level=%d"),
-					*Member.CharacterId.ToString(), Member.Level);
+				UE_LOG(LogCXCombat, Warning, TEXT("[아군 스폰] 전투 캐릭터 클래스가 지정되지 않았습니다. ID=%s"),
+					*Member.CharacterId.ToString());
 
 				return false;
 			}
@@ -141,7 +140,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			}
 
 			FCXCombatSpawnEntry& Entry = Params.PlayerClasses.AddDefaulted_GetRef();
-			Entry.CharacterClass = PlayerClass;
+			Entry.CharacterClass = Definition->CombatCharacterClass;
 			Entry.InitialAttributes.MaxHealth = MaxHealth;
 			Entry.InitialAttributes.CurrentHealth = Member.CurrentHealth;
 			Entry.SkillRowPrefix = Definition->SkillRowPrefix;
@@ -171,7 +170,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		for (const auto& EnemyClass : InEnemyClasses)
 		{
 			FCXCombatSpawnEntry& Entry = Params.EnemySpawns.AddDefaulted_GetRef();
-			Entry.CharacterClass = EnemyClass;
+			Entry.CharacterClass = TSoftClassPtr<ACXCombatCharacterBase>(EnemyClass.Get());
 		}
 	}
 	else
@@ -195,10 +194,10 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		for (const FPrimaryAssetId& EnemyId : Encounter->Enemies)
 		{
 			UCXEnemyDefinition* Definition = GameplayData.LoadEnemyDefinition(EnemyId);
-			UClass* EnemyClass = Definition
-				? Definition->CombatCharacterClass.LoadSynchronous() : nullptr;
 
-			if (!EnemyClass || !EnemyClass->IsChildOf(ACXCombatCharacterEnemy::StaticClass()) || EnemyClass->HasAnyClassFlags(CLASS_Abstract))
+			// 클래스는 경로만 확인. 로드는 화면이 가려진 뒤 Scene 전환의 LoadAssets 단계에서 비동기로 처리
+			// (타입 / Abstract 검사는 스폰 시 ACXCombatArena::SpawnParty에서)
+			if (nullptr == Definition || Definition->CombatCharacterClass.IsNull())
 			{
 				UE_LOG(LogCXCombat, Warning, TEXT("몬스터 정의 또는 전투 클래스 확인 필요, Encounter=%s, Enemy=%s"), *InEncounterId.ToString(), *EnemyId.ToString());
 
@@ -219,7 +218,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			VictoryExp += Row->Exp;
 
 			FCXCombatSpawnEntry& Entry = Params.EnemySpawns.AddDefaulted_GetRef();
-			Entry.CharacterClass = EnemyClass;
+			Entry.CharacterClass = Definition->CombatCharacterClass;
 			Entry.bIsBoss = Definition->bIsBoss;
 			Entry.DisplayName = Definition->DisplayName;
 
@@ -260,8 +259,20 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	PendingVictoryExp = VictoryExp;
 	CombatState = ECXCombatState::Entering;
 
+	// 전투원 클래스는 화면이 가려진 뒤(FadeOut 다음) 비동기로 로드 → 첫 전투 진입 시 필드 화면에서 멈추지 않음
+	FCXSceneContext Context = FCXSceneContext::Make(Params);
+	for (const FCXCombatSpawnEntry& Entry : Params.PlayerClasses)
+	{
+		Context.AssetsToLoad.AddUnique(Entry.CharacterClass.ToSoftObjectPath());
+	}
+
+	for (const FCXCombatSpawnEntry& Entry : Params.EnemySpawns)
+	{
+		Context.AssetsToLoad.AddUnique(Entry.CharacterClass.ToSoftObjectPath());
+	}
+
 	// 전환 중이면 PushScene이 거부함
-	if (!UCXSceneSubsystem::Get(this).PushScene(CombatScene, FCXSceneContext::Make(Params)))
+	if (!UCXSceneSubsystem::Get(this).PushScene(CombatScene, Context))
 	{
 		PendingVictoryExp = 0;
 		CombatState = ECXCombatState::Idle;
