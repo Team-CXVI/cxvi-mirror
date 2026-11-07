@@ -9,10 +9,34 @@
 
 #include "CXCombatAttributeSetBase.generated.h"
 
+/**
+ * OnDamageApplied로 전달하는 피격 정보
+ * - 실제로 피해를 입었을 때만 전달 (회피 / 패링은 각자 델리게이트)
+ * - 피격 처리에 필요한 정보가 늘어나면 여기에 필드 추가
+ */
+USTRUCT(BlueprintType)
+struct CXVI_API FCXDamageAppliedData
+{
+	GENERATED_BODY()
+
+public:
+	// 공격한 액터
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TObjectPtr<AActor> Instigator = nullptr;
+
+	// 치명타, 방어력까지 반영한 최종 피해
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	float Amount = 0.f;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bIsCritical = false;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FCXAttributeDataChanged, float, OldValue, float, NewValue);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCXOutOfHealth, AActor*, InInstigator);
-DECLARE_MULTICAST_DELEGATE_TwoParams(FCXDamageApplied, AActor*, float);
+DECLARE_MULTICAST_DELEGATE_OneParam(FCXDamageApplied, const FCXDamageAppliedData&);
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXParrySucceeded, AActor*);
+DECLARE_MULTICAST_DELEGATE_OneParam(FCXDodgeSucceeded, AActor*);
 
 /**
  * 
@@ -46,15 +70,21 @@ protected:
 
 	virtual bool TryAvoidDamage(const FGameplayEffectModCallbackData& Data, float IncomingDamage);
 
-	float CalculateFinalDamage(const FGameplayEffectModCallbackData& Data, float IncomingDamage) const;
+	// 치명타, 방어력을 반영한 최종 피해. 치명타가 발생하면 bOutCritical = true
+	float CalculateFinalDamage(const FGameplayEffectModCallbackData& Data, float IncomingDamage, bool& bOutCritical) const;
 
 public:
 	UPROPERTY(BlueprintAssignable, Category = "Attribute")
 	mutable FCXOutOfHealth OnOutOfHealth;
 
+	// 실제로 피해를 입었을 때 (회피 / 패링 성공 시에는 호출 안 됨)
 	mutable FCXDamageApplied OnDamageApplied;
 
+	// 패링 성공 (인자 = 공격자)
 	FCXParrySucceeded OnParrySucceeded;
+
+	// 회피 성공 (인자 = 공격자)
+	FCXDodgeSucceeded OnDodgeSucceeded;
 
 protected:
 	UPROPERTY(BlueprintAssignable, Category = "Attribute")

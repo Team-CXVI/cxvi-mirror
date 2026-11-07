@@ -9,6 +9,7 @@
 
 class UCXLevelDefinition;
 class APlayerCameraManager;
+class UPackage;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogCXLevelTransition, Log, All);
 
@@ -25,6 +26,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnLevelTransition, const UCXLevelDefiniti
  * - 세션 데이터는 다루지 않음
  * - 페이드 아웃이 끝나 화면이 가려지면 레벨을 열기 직전에 OnScreenCovered 방송 (보이면 안 되는 데이터 교체 시점)
  * - 화면 가림을 바꿀 때 Message.Screen.Fade 방송 (UI가 같은 값으로 따라감)
+ * - 로딩 페이즈 : 페이드 아웃이 끝나면 목적지 레벨 + 첫 Scene 서브레벨 패키지를 비동기로 선로딩한 뒤 레벨을 연다
+ *   선로딩 중에는 이전 월드를 일시정지하고 Message.Level.Loading 방송 (로딩 UI 표시 / 숨김은 UI가 판단)
+ *   선로딩한 월드는 LoadMap의 GC에 지워지지 않도록 새 월드의 첫 Scene 서브레벨 로드가 끝날 때까지 보관
+ *   선로딩 실패 = 그 패키지만 레벨을 열 때 동기로 읽힘 (이동은 계속 진행)
  * 
  * *도착한 레벨의 GameMode는 준비가 끝나면 반드시 NotifyLevelReady()를 호출해서 레벨 준비가 끝났다는걸 알려야 함
  */
@@ -91,6 +96,14 @@ private:
 
 	void BroadcastScreenFade(float InFromAlpha, float InToAlpha, float InDuration) const;
 
+	// 페이드 아웃 완료 후 : 목적지 레벨 + 첫 Scene 서브레벨 비동기 선로딩. 읽을 패키지가 없으면 바로 레벨 열기
+	void BeginPreload();
+
+	// 패키지 하나의 비동기 로드 완료. InPreloadSerial이 현재 요청 번호와 다르면 취소된 요청이므로 무시
+	void HandlePreloadCompleted(const FName& InPackageName, UPackage* InPackage, EAsyncLoadingResult::Type InResult, uint32 InPreloadSerial);
+
+	void BroadcastLevelLoading(bool bInIsLoading) const;
+
 	void OpenPendingLevel();
 
 	// 공개 페이드 인이 끝나면 전환 종료
@@ -142,4 +155,23 @@ private:
 
 	// 새 레벨(월드)의 액터 초기화 직후(BeginPlay 전)에 호출되는 델리게이트 핸들
 	FDelegateHandle WorldActorsInitializedHandle;
+
+	// 선로딩한 월드 (LoadMap의 GC에 지워지지 않도록 보관. 새 월드의 첫 Scene 서브레벨 로드 후 해제)
+	UPROPERTY()
+	TArray<TObjectPtr<UWorld>> PreloadedWorlds;
+
+	// 선로딩 완료 대기 중
+	bool bIsPreloading = false;
+
+	// 로딩 페이즈 진행 중 (이전 월드 일시정지 + Message.Level.Loading true 방송한 상태)
+	bool bIsLoadingPhase = false;
+
+	// 완료를 기다리는 선로딩 요청 수
+	int32 PendingPreloadCount = 0;
+
+	// 선로딩 요청 번호. 전환이 초기화되면 증가시켜 이전 요청의 완료 콜백을 무시
+	uint32 PreloadSerial = 0;
+
+	// 선로딩 시간 측정용 (로그)
+	double PreloadStartSeconds = 0.0;
 };

@@ -16,6 +16,8 @@ struct FCXNavigationConfig;
 struct FCXScreenFadeMessage;
 struct FCXOpenScreenMessage;
 class UCXPopupWidget;
+struct FCXLevelLoadingMessage;
+class UCXLoadingScreenWidget;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogCXUI, Log, All);
 
@@ -27,6 +29,7 @@ DECLARE_LOG_CATEGORY_EXTERN(LogCXUI, Log, All);
  * 레이아웃이 있는 동안 UI 공통 IMC 적용
  * 게임 전체 수명의 ViewModel을 생성해서 MVVM 전역 Viewmodel Collection에 등록 / 해제 (VM 보관은 Collection)
  * 화면 페이드 메시지를 받아 페이드 중에만 Ticker로 레이아웃 불투명도를 갱신 (카메라 페이드는 UI를 덮지 않음)
+ * Message.Level.Loading을 받아 로딩 화면(UCXUISettings::LoadingScreenClass)을 레이아웃 밖(LayoutZOrder + 1)에 표시 / 제거
  * Message.UI.OpenScreen을 받아 UCXUISettings::Screens에 지정된 화면을 열기. 이미 스택에 있으면 새로 만들지 않고 위로 올림
  * 공용 팝업을 UI.Layer.Modal에 Push (UCXUISettings::PopupClass)
  * 
@@ -112,6 +115,14 @@ private:
 	// Popup
 	void PushPopup(TFunctionRef<void(UCXPopupWidget&)> InSetupFunc);
 
+	// Level Loading
+	// 화면 가림 중에는 레이아웃 불투명도가 0이므로 로딩 화면은 레이아웃 밖에 둠
+	void HandleLevelLoading(const FGameplayTag& InChannel, const FCXLevelLoadingMessage& InMessage);
+
+	void ShowLoadingScreen();
+
+	void HideLoadingScreen();
+
 private:
 	// Screen Fade
 	void HandleScreenFade(const FGameplayTag& InChannel, const FCXScreenFadeMessage& InMessage);
@@ -133,6 +144,12 @@ private:
 	FCXGameplayMessageListenerHandle ScreenFadeListener;
 
 	FCXGameplayMessageListenerHandle OpenScreenListener;
+
+	FCXGameplayMessageListenerHandle LevelLoadingListener;
+
+	// 로딩 페이즈 동안만 유효
+	UPROPERTY(Transient)
+	TObjectPtr<UCXLoadingScreenWidget> LoadingScreen;
 
 	// 페이드 중에만 유효
 	FTSTicker::FDelegateHandle ScreenFadeTickerHandle;

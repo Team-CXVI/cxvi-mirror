@@ -30,11 +30,14 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandRequest, "Message.Combat.CommandRequest", "전투 HUD의 커맨드 실행 요청 (UI -> 커맨드 캐릭터)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandAvailabilityChanged, "Message.Combat.CommandAvailabilityChanged", "커맨드 입력 가능 여부 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_CommandMenuChanged, "Message.Combat.CommandMenuChanged", "전투 Command Menu 표시 상태 변경 (UI 갱신용)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_DamageResult, "Message.Combat.DamageResult", "전투 피해 결과(피격 / 치명타 / 회피 / 패링) 알림 (전투 캐릭터 -> UI 등)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_JustTiming, "Message.Combat.JustTiming", "저스트 타이밍 판정 구간 시작 / 성공 / 실패 / 취소 알림 (판정 컴포넌트 -> UI 등)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_PartyChanged, "Message.UserData.PartyChanged", "파티 데이터 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_InventoryChanged, "Message.UserData.InventoryChanged", "인벤토리 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_RequestAutoSave, "Message.UserData.RequestAutoSave", "자동 저장 요청 (데이터 반영이 끝난 뒤 방송)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_SaveFinished, "Message.UserData.SaveFinished", "저장 파일 쓰기 완료 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UI_OpenScreen, "Message.UI.OpenScreen", "화면 열기 요청 (UI 매니저가 수신)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Level_Loading, "Message.Level.Loading", "레벨 이동 로딩 페이즈 시작 / 종료 (로딩 UI 표시용)");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Damage, "Data.Damage", "GE에 전달하는 데미지 값(SetByCaller)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_AP, "Data.AP", "GE에 전달하는 AP 값(SetByCaller)");

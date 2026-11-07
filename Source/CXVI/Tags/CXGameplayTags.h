@@ -37,11 +37,15 @@ namespace CXVIGameplayTags
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandRequest);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandAvailabilityChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_CommandMenuChanged);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_DamageResult);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Combat_JustTiming);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_PartyChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_InventoryChanged);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_RequestAutoSave);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UserData_SaveFinished);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_UI_OpenScreen);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Message_Level_Loading);
+
 
 	// Data
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Damage);

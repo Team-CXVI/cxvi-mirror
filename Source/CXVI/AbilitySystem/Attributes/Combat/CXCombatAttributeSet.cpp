@@ -131,14 +131,14 @@ void UCXCombatAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCa
 
 		SetHealth(NewHealth);
 
-		const float AppliedDamage = FMath::Max(0.f, OldHealth - GetHealth());
+		//const float AppliedDamage = FMath::Max(0.f, OldHealth - GetHealth());
 
 		AActor* Instigator = Data.EffectSpec.GetEffectContext().GetInstigator();
 
 		// 실제 체력을 감소시켰을 때만 명중 결과 알림.
-		if (AppliedDamage > 0.f)
+		if (IncomingDamage > 0.f)
 		{
-			OnDamageApplied.Broadcast(Instigator, AppliedDamage);
+			OnDamageApplied.Broadcast(Instigator, IncomingDamage);
 		}
 
 		if (OldHealth > 0.f && GetHealth() <= 0.f)

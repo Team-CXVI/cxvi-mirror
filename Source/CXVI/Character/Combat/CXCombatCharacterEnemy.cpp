@@ -16,6 +16,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "Animation/AnimInstance.h" 
+#include "Animation/AnimMontage.h"
 #include "AbilitySystemComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterEnemy)
@@ -218,4 +220,24 @@ const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() con
 bool ACXCombatCharacterEnemy::ExecuteCombatAbility()
 {
 	return TryStartCombatAbility(SelectedAttackHandle);
+}
+
+void ACXCombatCharacterEnemy::StartDodgeMontage()
+{
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (nullptr == AnimInstance)
+	{
+		return;
+	}
+	AnimInstance->Montage_Play(DodgeMontage);
+}
+
+void ACXCombatCharacterEnemy::StartHitReactMontage()
+{
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (nullptr == AnimInstance)
+	{
+		return;
+	}
+	AnimInstance->Montage_Play(HitReactMontage);
 }

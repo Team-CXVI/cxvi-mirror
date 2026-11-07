@@ -15,6 +15,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCombatAbilityFinished, bool);
 DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCanStartReturnPhase, bool);
 
 struct FGameplayAbilitySpec;
+struct FCXDamageAppliedData;
 
 UCLASS()
 class CXVI_API ACXCombatCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICXCombatMessageInterface
@@ -58,6 +59,7 @@ public:
 
 	// Getter / Setter
 	FORCEINLINE bool GetIsCharacterAlive() const { return bIsCharacterAlive; }
+	UFUNCTION(BlueprintCallable)
 	FORCEINLINE bool GetIsTurn() const { return bIsTurn; }
 	FORCEINLINE void SetOriginTransform(const FTransform& NewTransform) { OriginTransform = NewTransform; }
 	FORCEINLINE const FTransform& GetOriginTransform() const { return OriginTransform; }
@@ -89,6 +91,8 @@ protected:
 
 	virtual FOnTurnPhaseFinished& GetPhaseFinishedDelegate() override;
 
+	virtual void StartDodgeMontage() {}
+	virtual void StartHitReactMontage() {}
 	// Inherited via IAbilitySystemInterface
 	
 	UFUNCTION(BlueprintImplementableEvent)
@@ -97,11 +101,17 @@ protected:
 	UFUNCTION()
 	void OnOutOfHealthCpp(AActor* InInstigator);
 
-	UFUNCTION()
-	void HandleDamageApplied(AActor* InInstigator, float AppliedDamage);
+	// 피격 처리 모음 (OnDamageApplied). 회피 / 패링 성공 시에는 호출 안 됨
+	void HandleDamageApplied(const FCXDamageAppliedData& InDamageData);
 
 	UFUNCTION()
 	void HandleParrySucceeded(AActor* InInstigator);
+
+	// 회피 성공 처리 모음 (OnDodgeSucceeded)
+	void HandleDodgeSucceeded(AActor* InInstigator);
+
+	// 피해 결과를 다른 영역에 알림 (Message.Combat.DamageResult)
+	void BroadcastDamageResult(AActor* InInstigator, ECXDamageResult InResult, float InAmount) const;
 
 	void TeleportToAttackLocation();
 	void ReturnToOriginLocation();
@@ -148,6 +158,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadWrite, Category = "UI")
 	TObjectPtr<class UWidgetComponent> HpBar;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "UI")
+	TObjectPtr<class USceneComponent> DamageNumberAnchor;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")
 	TObjectPtr<class UCXCombatAttributeSetBase> CharacterAttributeSet;

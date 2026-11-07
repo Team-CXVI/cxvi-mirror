@@ -55,10 +55,11 @@ bool UCXCombatEnemyAttributeSet::TryAvoidDamage(const FGameplayEffectModCallback
 	const float TempDodgeChance = FMath::Clamp(GetDodgeChance(), 0.f, 100.f);
 
 	const bool bIsDodge = TempDodgeChance >= 100.f || (TempDodgeChance > 0.f && FMath::FRand() * 100.f < TempDodgeChance);
-
-
 	if (bIsDodge)
 	{
+		UE_LOG(LogTemp, Display, TEXT("%s 회피 성공: 데미지 %.1f 무시"), *GetNameSafe(GetOwningActor()), IncomingDamage);
+
+		OnDodgeSucceeded.Broadcast(Data.EffectSpec.GetEffectContext().GetInstigator());
 		Result = true;
 	}
 
