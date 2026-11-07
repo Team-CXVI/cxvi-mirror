@@ -8,6 +8,7 @@
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "Tags/CXGameplayTags.h"
 
+#include <Components/Image.h>
 #include <Components/PanelWidget.h>
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXSaveSlotListWidget)
@@ -93,6 +94,7 @@ void UCXSaveSlotListWidget::RefreshEntries()
 {
 	const bool bSaveMode = (ScreenContext == CXVIGameplayTags::UI_ScreenContext_SaveSlot_Save);
 
+	TitleImage->SetBrushFromTexture((bSaveMode ? SaveTitle : LoadTitle));
 	for (UCXSaveSlotEntryWidget* Entry : SlotEntries)
 	{
 		const bool bHasSaveFile = Entry->RefreshSlot();
