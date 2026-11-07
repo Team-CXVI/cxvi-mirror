@@ -2,7 +2,6 @@
 
 
 #include "CXFieldEnemy.h"
-#include "Interactions/CXPreemptiveAttackTriggerBox.h"
 #include "CXVI/Foundation/Field/FieldEnemySpawning/CXFieldEnemySubsystem.h"
 #include "CXVI/AI/Field/CXFieldAI.h"
 #include "Character/Field/CXFIeldPlayerCharacter.h"
@@ -15,7 +14,6 @@
 #include "Engine/World.h"
 #include "Animation/AnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/ChildActorComponent.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "DrawDebugHelpers.h"
@@ -30,14 +28,6 @@ ACXFieldEnemy::ACXFieldEnemy( )
 	PrimaryActorTick.bCanEverTick = true;
 
 
-	PreemptiveAttackTrigger = CreateDefaultSubobject<UChildActorComponent>(TEXT("PreemptiveAttackTrigger"));
-	
-	PreemptiveAttackTrigger->SetupAttachment(GetRootComponent());
-
-	PreemptiveAttackTrigger->SetChildActorClass(ACXPreemptiveAttackTriggerBox::StaticClass());
-
-	PreemptiveAttackTrigger->SetRelativeLocation(FVector::ZeroVector);
-	
 	// 공격 반경 기본값 설정.
 	AttackRadius = 50.0f;
 

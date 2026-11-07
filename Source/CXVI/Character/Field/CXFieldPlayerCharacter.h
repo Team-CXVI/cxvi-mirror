@@ -125,9 +125,6 @@ protected:
 	TWeakObjectPtr<UAnimMontage> ActiveParkourMontage;
 	bool bJumpOrParkourInputHeld = false;
 
-	// 뒤잡 실행.
-	void Assassination();
-
 	// 원정대 깃발 사용 시작.
 	void StartUseFlag();
 
@@ -191,18 +188,6 @@ protected:
 	// 케이블 소켓(손목).
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Grappling")
 	FName GrapplingHandSoket = TEXT("CableSocket");
-
-	// 선제공격.
-	// 게임플레이 어빌리티 - 선제공격.
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = GameplayAbilities)
-	TSubclassOf<UGameplayAbility> PreemptiveAttackAbility;
-
-	// 태그가 달리고 없어졌을때 델리게이트 함수를 저장할 변수.
-	FDelegateHandle PreemptiveAttackTagDelegateHandle;
-
-	// 선제 공격 스펙을 관리할 핸들.
-	FGameplayAbilitySpecHandle PreemptiveAttackHandle;
-
 
 	// 플레이어 공격.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = GameplayAbilities)

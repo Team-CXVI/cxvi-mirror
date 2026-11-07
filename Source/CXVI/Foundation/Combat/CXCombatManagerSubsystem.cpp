@@ -222,6 +222,27 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.bIsBoss = Definition->bIsBoss;
 			Entry.DisplayName = Definition->DisplayName;
 
+			// 몬스터가 사용할 스킬을 같이 넘겨줌
+			for (const FCXEnemySkillChoice& Choice : Definition->Skills)
+			{
+				const FCXSkillRow* SkillRow =
+					GameplayData.FindSkillRow(Definition->SkillRowPrefix, Choice.SkillName);
+
+				if (!SkillRow || SkillRow->AbilityClass.IsNull())
+				{
+					UE_LOG(LogCXCombat, Warning,
+						TEXT("[적 스킬] Enemy=%s Row=%s.%s 확인 필요"),
+						*EnemyId.ToString(),
+						*Definition->SkillRowPrefix.ToString(),
+						*Choice.SkillName.ToString());
+					return false;
+				}
+
+				FCXEnemySkillSpawnEntry& Skill = Entry.EnemySkills.AddDefaulted_GetRef();
+				Skill.AbilityClass = SkillRow->AbilityClass;
+				Skill.Weight = Choice.Weight;
+			}
+
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
 			Stats.MaxHealth = Row->MaxHealth;
 			Stats.CurrentHealth = Row->MaxHealth;
@@ -269,6 +290,10 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	for (const FCXCombatSpawnEntry& Entry : Params.EnemySpawns)
 	{
 		Context.AssetsToLoad.AddUnique(Entry.CharacterClass.ToSoftObjectPath());
+		for (const FCXEnemySkillSpawnEntry& Skill : Entry.EnemySkills)
+		{
+			Context.AssetsToLoad.AddUnique(Skill.AbilityClass.ToSoftObjectPath());
+		}
 	}
 
 	// 전환 중이면 PushScene이 거부함
@@ -458,6 +483,19 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 	Message.EarnedExp = bInVictory ? PendingVictoryExp : 0;
 
 	PendingVictoryExp = 0;
+
+	// 승리 경험치를 유저 데이터의 파티원 전원에게 반영 (레벨업 포함). 결과 화면보다 먼저 반영
+	if (Message.EarnedExp > 0)
+	{
+		if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
+		{
+			UserData->AddPartyExp(Message.EarnedExp);
+		}
+		else
+		{
+			UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 유저 데이터가 없어 경험치를 반영하지 못했습니다. EXP=%d"), Message.EarnedExp);
+		}
+	}
 
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_End, Message);
 }

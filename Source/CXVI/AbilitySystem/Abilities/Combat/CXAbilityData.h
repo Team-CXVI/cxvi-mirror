@@ -6,6 +6,25 @@
 #include "Engine/DataAsset.h"
 #include "CXAbilityData.generated.h"
 
+class UNiagaraSystem;
+
+USTRUCT(BlueprintType)
+struct FCXAttackHitData
+{
+	GENERATED_BODY()
+
+	// 해당 타격의 데미지 배율
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float DamageMultiplier = 1.f;
+
+	// 해당 타격이 대상에게 재생할 이펙트
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<UNiagaraSystem> HitFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<UParticleSystem> HitCascadeFX;
+};
+
 UENUM(BlueprintType)
 enum class ECXJustTimingType : uint8
 {
@@ -22,6 +41,8 @@ enum class ECXAttackTargetMode : uint8
 };
 
 
+
+
 /**
  * 
  */
@@ -35,8 +56,9 @@ public:
 	TObjectPtr<class UAnimMontage> AnimMontage;
 
 	// 타격 시 데미지 배율 몽타주에 이 개수 만큼 애님노티파이를 배치해 피격 이벤트 쏴줘야함
-	UPROPERTY(EditDefaultsOnly, Category = "Damage", meta = (ClampMin = "0.0"))
-	TArray<float> HitDamageMultipilers;
+	// 실제 타격 순서대로 설정한다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	TArray<FCXAttackHitData> HitData;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Cost")
 	float APCost = 0.f;

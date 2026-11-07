@@ -91,16 +91,6 @@ void ACXFieldPlayerCharacter::BeginPlay()
 		GrapplingHookHandle = ASC->GiveAbility(GrapplingHookSpec);
 	}
 
-	if (IsValid(ASC) && PreemptiveAttackAbility)
-	{
-		FGameplayAbilitySpec PreemptiveAttackSpec(
-			PreemptiveAttackAbility,
-			1,
-			INDEX_NONE,
-			this);
-		PreemptiveAttackHandle = ASC->GiveAbility(PreemptiveAttackSpec);
-	}
-
 	if (IsValid(ASC) && AttackAbility)
 	{
 		FGameplayAbilitySpec AttackSpec(
@@ -478,17 +468,8 @@ void ACXFieldPlayerCharacter::AttackFunc()
 	{
 		return;
 	}
-	
-	if (ASC->HasMatchingGameplayTag(CXVIFieldTag::State_CanAssassination))
-	{
-		Assassination();
-	}
-	else
-	{
-		Attack();
-		return;
-	}
 
+	Attack();
 }
 
 void ACXFieldPlayerCharacter::StartJumpOrParkour()
@@ -598,15 +579,6 @@ void ACXFieldPlayerCharacter::AlignParkourMontageEntry(UAnimInstance* AnimInstan
 	if (BestTime > KINDA_SMALL_NUMBER)
 	{
 		AnimInstance->Montage_SetPosition(Montage, BestTime);
-	}
-}
-
-void ACXFieldPlayerCharacter::Assassination()
-{
-	if (ASC && PreemptiveAttackHandle.IsValid() && ASC->HasMatchingGameplayTag(CXVIFieldTag::State_CanAssassination))
-	{
-		ASC->TryActivateAbility(PreemptiveAttackHandle);
-
 	}
 }
 

@@ -71,4 +71,6 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_HealingTint, "Item.Type.HealingTint", "체력회복 아이템 타입");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_EnergyTint, "Item.Type.EnergyTint", "AP회복 아이템 타입");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_ReviveTint, "Item.Type.ReviveTint", "소생 아이템 타입");
+
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Combat_Hit, "GameplayCue.Combat.Hit", "실제 피해를 받았을 때 피격 이펙트");
 }
