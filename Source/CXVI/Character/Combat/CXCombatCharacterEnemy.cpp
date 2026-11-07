@@ -103,29 +103,39 @@ void ACXCombatCharacterEnemy::SelectActionPhase()
 		false
 	);
 
-	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
+	if (ExecutingCombatAbility.IsValid())
 	{
-		if (!Spec || !Spec->Ability)
-		{
-			continue;
-		}
-
-		if (Spec->IsActive())
-		{
-			continue;
-		}
-
-		// 캐릭터당 하나의 행동만 실행.
-		if (ExecutingCombatAbility.IsValid())
-		{
-			return;
-		}
-
-		SelectedAttackHandle = Spec->Handle;
-
-		Super::SelectActionPhase();
 		return;
 	}
+
+	TArray<FGameplayAbilitySpec*> Candidates;
+	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
+	{
+		if (Spec && Spec->Ability && !Spec->IsActive())
+		{
+			Candidates.Add(Spec);
+		}
+	}
+
+	if (Candidates.IsEmpty())
+	{
+		SelectedAttackHandle = FGameplayAbilitySpecHandle();
+		UE_LOG(LogTemp, Warning, TEXT("[적 스킬 선택] %s: 사용 가능한 스킬 없음"), *GetName());
+
+		SavedMessage.Character = this;
+		SavedMessage.MessageType = ECXCombatMessageType::SkippedTurn;
+		CombatMessageResponse(SavedMessage);
+		return;
+	}
+
+	const int32 Index = FMath::RandRange(0, Candidates.Num() - 1);
+	const FGameplayAbilitySpec* Selected = Candidates[Index];
+	SelectedAttackHandle = Selected->Handle;
+
+	UE_LOG(LogTemp, Display, TEXT("[적 스킬 선택] %s: %s (후보 %d개)"),
+		*GetName(), *GetNameSafe(Selected->Ability.Get()), Candidates.Num());
+
+	Super::SelectActionPhase();
 }
 
 void ACXCombatCharacterEnemy::SelectTargetPhase()

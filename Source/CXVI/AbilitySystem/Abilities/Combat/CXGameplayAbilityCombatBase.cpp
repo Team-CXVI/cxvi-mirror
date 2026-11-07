@@ -218,7 +218,11 @@ void UCXGameplayAbilityCombatBase::RegisterMontageTask()
 		NAME_None,				// Task 이름인데 별도로 지정X
 		AbilityData->AnimMontage,		// 재생할 몽타주
 		1.f,					// 재생 속도 (1.f 이 기본속도)
-		NAME_None
+		NAME_None,
+		true,
+		1.f,
+		0.f,
+		true
 	);
 
 	if (!MontageTask)
