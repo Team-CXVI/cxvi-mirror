@@ -57,6 +57,7 @@ namespace CXVIGameplayTags
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Basic_Attack, "Character.Ability.BasicAttack", "캐릭터 기본 공격");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Fire, "Character.Ability.Fire", "캐릭터 레이 발사");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Death, "Character.Ability.Death", "죽음 어빌리티");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Character_Type_Boss, "Character.Type.Boss", "보스 몬스터 (전투 HUD 보스 HP UI 표시 대상)");
 	
@@ -73,4 +74,6 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Type_ReviveTint, "Item.Type.ReviveTint", "소생 아이템 타입");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_Combat_Hit, "GameplayCue.Combat.Hit", "실제 피해를 받았을 때 피격 이펙트");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_HealingTint, "GameplayCue.Item.HealingTint", "전투 회복아이템 먹었을때 나오는 이펙트");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(GameplayCue_EnergyTint, "GameplayCue.Item.EnergyTint", "에너지 회복 아이템을 먹었을때 나오는 이펙트");
 }

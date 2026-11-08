@@ -109,6 +109,7 @@ private:
 	bool CheckAllActionEnded();
 	bool CheckAllReturnEnded() const;
 	void ResetDefenseTargets();
+	void SetIncomingAttackInProgressForDefenders(bool bInProgress);
 
 	// 페이즈 변경 함수
 	void NextTurnPhase(ECXCombatPhase& PreviousPhase);

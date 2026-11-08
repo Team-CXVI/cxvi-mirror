@@ -68,6 +68,7 @@ namespace CXVIGameplayTags
 	// Ability
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Basic_Attack);
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Fire);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Ability_Death);
 
 	// Character
 	// TODO : 추후에 태그 맞추기
@@ -89,5 +90,7 @@ namespace CXVIGameplayTags
 
 	// Cue
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Combat_Hit);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_HealingTint);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_EnergyTint);
 
 }

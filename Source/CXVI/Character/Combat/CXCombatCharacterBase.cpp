@@ -9,6 +9,7 @@
 #include "AbilitySystem/Abilities/Combat/CXGameplayAbilityCombatBase.h"
 #include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
+#include "AbilitySystem/Abilities/Combat/CXGA_Dodge.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -255,6 +256,8 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 		return;
 	}
 
+	NextDefenseAllowedTime = 0.f;
+
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InInstigator);
 	if (Attacker != CounterAttackTarget)
 	{
@@ -269,11 +272,39 @@ void ACXCombatCharacterBase::HandleParrySucceeded(AActor* InInstigator)
 
 	CombatMessageResponse(Message);
 
+	const FGameplayAbilitySpec* Spec =
+		ASC->FindAbilitySpecFromHandle(ExecutingCombatAbility);
+
+	if (Spec && Spec->Ability &&
+		Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
+	{
+		if (UCXGA_Dodge* ParryAbility = Cast<UCXGA_Dodge>(Spec->GetPrimaryInstance()))
+		{
+			ParryAbility->FinishSuccessfulReaction();
+		}
+	}
+
 	BroadcastDamageResult(InInstigator, ECXDamageResult::Parried, 0.f);
 }
 
 void ACXCombatCharacterBase::HandleDodgeSucceeded(AActor* InInstigator)
 {
+	if (HasAuthority() && IsValid(ASC))
+	{
+		const FGameplayAbilitySpec* Spec = ASC->FindAbilitySpecFromHandle(ExecutingCombatAbility);
+
+		if (Spec && Spec->Ability && Spec->IsActive() &&
+			Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Dodge) &&
+			!Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
+		{
+			if (UCXGA_Dodge* Dodge = Cast<UCXGA_Dodge>(Spec->GetPrimaryInstance()))
+			{
+				NextDefenseAllowedTime = 0.0;
+				Dodge->FinishSuccessfulReaction();
+			}
+		}
+	}
+
 	BroadcastDamageResult(InInstigator, ECXDamageResult::Dodged, 0.f);
 	StartDodgeMontage();
 }
@@ -478,6 +509,18 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		return false;
 	}
 
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextDefenseAllowedTime)
+	{
+		return false;
+	}
+
 	FScopedAbilityListLock AbilityListLock(*ASC);
 
 	FGameplayTagContainer DodgeTag;
@@ -493,14 +536,10 @@ bool ACXCombatCharacterBase::DodgeAbility()
 
 	for (FGameplayAbilitySpec* Spec : MatchingAbilities)
 	{
-		if (!Spec || !Spec->Ability)
+		if (!Spec || !Spec->Ability || Spec->IsActive() ||
+			Spec->Ability->GetAssetTags().HasTagExact(CXVIGameplayTags::Ability_Parry))
 		{
 			continue;
-		}
-
-		if (Spec->IsActive())
-		{
-			return false;
 		}
 
 		// 캐릭터당 하나의 행동만 실행.
@@ -515,8 +554,12 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
+		const double PreviousDefenseAllowedTime = NextDefenseAllowedTime;
+		NextDefenseAllowedTime = Now + (bIncomingAttackInProgress ? 2.0 : 1.0);
+
 		if (!ASC->TryActivateAbility(Handle))
 		{
+			NextDefenseAllowedTime = PreviousDefenseAllowedTime;
 			CurrentActivatingHandles.Remove(Handle);
 			ExecutingCombatAbility = FGameplayAbilitySpecHandle();
 			bDoingAction = false;
@@ -543,6 +586,20 @@ bool ACXCombatCharacterBase::ParryAbility()
 			TEXT("[패링] %s: 이번 공격은 패링할 수 없습니다."),
 			*GetName());
 
+		return false;
+	}
+
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	if (Now < NextDefenseAllowedTime)
+	{
+		UE_LOG(LogTemp, Display, TEXT("[패리] %s / 남은 쿨타임 %.2f초"),
+			*GetName(), NextDefenseAllowedTime - Now);
 		return false;
 	}
 
@@ -583,14 +640,21 @@ bool ACXCombatCharacterBase::ParryAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
+		const double PreviousParryAllowedTime = NextDefenseAllowedTime;
+		const double CooldownSeconds = bIncomingAttackInProgress ? 2.0 : 1.0;
+		NextDefenseAllowedTime = Now + CooldownSeconds;
+
 		if (!ASC->TryActivateAbility(Handle))
 		{
+			NextDefenseAllowedTime = PreviousParryAllowedTime;
 			CurrentActivatingHandles.Remove(Handle);
 			ExecutingCombatAbility = FGameplayAbilitySpecHandle();
 			bDoingAction = false;
-
 			return false;
 		}
+
+		UE_LOG(LogTemp, Display, TEXT("[패리] %s / 쿨타임 %.1f초 시작"),
+			*GetName(), CooldownSeconds);
 		return true;
 	}
 
