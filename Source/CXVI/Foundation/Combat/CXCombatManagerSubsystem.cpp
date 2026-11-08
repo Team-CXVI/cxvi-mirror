@@ -75,6 +75,7 @@ void UCXCombatManagerSubsystem::PostInitialize()
 	TurnManager->OnBattleEnded.AddUObject(this, &ThisClass::HandleBattleEnded);
 	TurnManager->OnPlayerInputEnabledChanged.AddUObject(this, &ThisClass::HandlePlayerInputModeChanged);
 	TurnManager->OnUpcomingTurnsChanged.AddUObject(this, &ThisClass::HandleUpcomingTurnsChanged);
+	TurnManager->OnReactionAvailabilityChanged.AddUObject(this, &ThisClass::HandleReactionAvailabilityChanged);
 }
 
 bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& InEnterCombatParams, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InPlayerClasses, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InEnemyClasses)
@@ -515,4 +516,13 @@ void UCXCombatManagerSubsystem::HandlePlayerInputModeChanged(ECXCombatInputMode 
 void UCXCombatManagerSubsystem::HandleUpcomingTurnsChanged()
 {
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_TurnOrderChanged, FCXTurnOrderChangedMessage());
+}
+
+void UCXCombatManagerSubsystem::HandleReactionAvailabilityChanged(bool bInDodgeAvailable, bool bInParryAvailable)
+{
+	FCXCombatReactionAvailabilityMessage Message;
+	Message.bDodgeAvailable = bInDodgeAvailable;
+	Message.bParryAvailable = bInParryAvailable;
+
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_ReactionAvailabilityChanged, Message);
 }

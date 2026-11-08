@@ -67,6 +67,11 @@ ACXCombatCharacterPlayer::ACXCombatCharacterPlayer()
 	AttackingFocus->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
 	AttackingFocus->ComponentTags.AddUnique(FName(TEXT("AttackingFocus")));
 
+	SkillFocusPoint = CreateDefaultSubobject<USceneComponent>(TEXT("SkillFocus"));
+	SkillFocusPoint->SetupAttachment(RootComponent);
+	SkillFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
+	SkillFocusPoint->ComponentTags.AddUnique(FName(TEXT("SkillMenuFocus")));
+
 	//static ConstructorHelpers::FClassFinder<UAnimInstance> CharacterAnimRef(
 	//	TEXT("/Game/CXVI/Characters/Combat/Animation/ABP_Combat_Character.ABP_Combat_Character_C")
 	//);

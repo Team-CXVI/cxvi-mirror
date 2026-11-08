@@ -12,6 +12,7 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerInputEnabledChanged, ECXCombatInputMode);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FCXOnBattleEnded, bool /*bVictory*/, bool /*bPartyWiped*/, double /*ElapsedSeconds*/);
 DECLARE_MULTICAST_DELEGATE(FCXOnUpcomingTurnsChanged);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FCXOnReactionAvailabilityChanged, bool /*bDodgeAvailable*/, bool /*bParryAvailable*/);
 
 class ACXCombatCharacterBase;
 struct FOnAttributeChangeData;
@@ -68,6 +69,9 @@ public:
 	// 예측 턴 목록을 다시 계산했을 때 호출
 	FCXOnUpcomingTurnsChanged OnUpcomingTurnsChanged;
 
+	// 몬스터 공격 중 회피 / 패링 가능 여부가 바뀌었을 때 호출
+	FCXOnReactionAvailabilityChanged OnReactionAvailabilityChanged;
+
 	void StopBattle() { ResetBattle(); }
 
 	// 현재 진행중인 전투의 경과 시간.
@@ -110,6 +114,9 @@ private:
 	bool CheckAllReturnEnded() const;
 	void ResetDefenseTargets();
 	void SetIncomingAttackInProgressForDefenders(bool bInProgress);
+	// 방어 대상 기준으로 회피 / 패링 가능 여부를 다시 계산. 값이 바뀌면 OnReactionAvailabilityChanged 호출
+	// bInEnemyActionActive : 몬스터 행동 시작(방어 대상 지정) ~ 공격자의 행동 종료 사이면 true
+	void UpdateReactionAvailability(bool bInEnemyActionActive);
 
 	// 페이즈 변경 함수
 	void NextTurnPhase(ECXCombatPhase& PreviousPhase);
@@ -173,6 +180,10 @@ private:
 
 	// 이번 공격에 대한 캐릭터별 패링 성공 횟수
 	TMap<TWeakObjectPtr<ACXCombatCharacterBase>, int32> ParrySuccessCounts;
+
+	// 마지막으로 알린 회피 / 패링 가능 여부 (같은 값이면 다시 알리지 않음)
+	bool bReactionDodgeAvailable = false;
+	bool bReactionParryAvailable = false;
 
 	// 현재 턴이 시작된 전투상의 시간
 	// 실제 플레이 시간이나 애니메이션 재생 시간과는 별개
