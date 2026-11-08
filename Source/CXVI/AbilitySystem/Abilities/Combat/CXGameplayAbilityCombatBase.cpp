@@ -282,7 +282,7 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 		if (UCXJustTimingComponent* Timing = Attacker->FindComponentByClass<UCXJustTimingComponent>())
 		{
 			const int32 RequiredCount = AbilityData->RequiredTimingCounts.IsValidIndex(HitIndex) ?
-				FMath::Max(1, AbilityData->RequiredTimingCounts[HitIndex]) : 1;
+				FMath::Max(0, AbilityData->RequiredTimingCounts[HitIndex]) : 1;
 
 			if (RequiredCount > 0)
 			{
@@ -574,13 +574,21 @@ void UCXGameplayAbilityCombatBase::OnComboBranchEvent(FGameplayEventData Payload
 
 	ProcessedComboStages.Add(StageIndex);
 
+	const int32 RequiredCount = AbilityData->RequiredTimingCounts.IsValidIndex(StageIndex)
+		? FMath::Max(0, AbilityData->RequiredTimingCounts[StageIndex]) : 1;
+
+	if (RequiredCount == 0)
+	{
+		UpdateNextAttackSection(StageIndex, true);
+		UE_LOG(LogTemp, Display, TEXT("[연계 판정] %s: 자동 진행 → %s"),
+			*CurrentSection.ToString(), *NextSection.ToString());
+		return;
+	}
+
 	bool bSuccess = false;
 
 	if (UCXJustTimingComponent* Timing = Owner->FindComponentByClass<UCXJustTimingComponent>())
 	{
-		const int32 RequiredCount = AbilityData->RequiredTimingCounts.IsValidIndex(StageIndex)
-			? FMath::Max(1, AbilityData->RequiredTimingCounts[StageIndex]) : 1;
-
 		// 연계형에서는 동작 번호를 판정 그룹 번호로 사용
 		bSuccess = Timing->ConsumeSuccess(StageNumber, RequiredCount);
 	}
