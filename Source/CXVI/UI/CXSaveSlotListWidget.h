@@ -10,6 +10,8 @@
 
 class UCXSaveSlotEntryWidget;
 class UPanelWidget;
+class UImage;
+class UTexture2D;
 struct FCXSaveFinishedMessage;
 
 /**
@@ -69,6 +71,16 @@ protected:
 	// 슬롯 항목을 넣을 패널
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UPanelWidget> SlotEntryBox;
+
+	// 슬롯 제목 이미지
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> TitleImage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite,Category = "Title")
+	TObjectPtr<UTexture2D> SaveTitle;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Title")
+	TObjectPtr<UTexture2D> LoadTitle;
 
 private:
 	UPROPERTY(Transient)

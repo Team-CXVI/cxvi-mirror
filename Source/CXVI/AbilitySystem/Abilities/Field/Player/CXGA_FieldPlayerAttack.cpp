@@ -66,7 +66,7 @@ void UCXGA_FieldPlayerAttack::ActivateAbility(const FGameplayAbilitySpecHandle H
 	AttackHitTask->EventReceived.AddDynamic(this, &ThisClass::OnAttackHitEvent);
 	AttackHitTask->ReadyForActivation();
 
-	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, 2.0f, NAME_None, true);
+	UAbilityTask_PlayMontageAndWait* MontageTask = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, AttackMontage, 1.0f, NAME_None, true);
 	MontageTask->OnInterrupted.AddDynamic(this, &ThisClass::OnAttackInterrupted);
 	MontageTask->OnCancelled.AddDynamic(this, &ThisClass::OnAttackInterrupted);
 	MontageTask->OnCompleted.AddDynamic(this, &ThisClass::OnAttackCompleted);
