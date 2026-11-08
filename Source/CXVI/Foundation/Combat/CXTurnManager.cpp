@@ -814,12 +814,12 @@ void UCXTurnManager::SetIncomingAttackInProgressForDefenders(bool bInProgress)
 	UpdateReactionAvailability(bInProgress);
 }
 
-void UCXTurnManager::UpdateReactionAvailability(bool bInAttackInProgress)
+void UCXTurnManager::UpdateReactionAvailability(bool bInEnemyActionActive)
 {
 	bool bNewDodgeAvailable = false;
 	bool bNewParryAvailable = false;
 
-	if (bInAttackInProgress)
+	if (bInEnemyActionActive)
 	{
 		for (const ACXCombatCharacterBase* Player : PlayerCharacters)
 		{
@@ -897,6 +897,9 @@ void UCXTurnManager::SendPhaseRequest(const FCXCombatMessageData& OutMessage)
 				UE_LOG(LogTemp, Display, TEXT("[방어 대상 지정] %s"),
 					*Target->GetName());
 			}
+
+			// 몬스터 행동 시작(접근 포함)부터 회피 / 패링 키 안내 표시
+			UpdateReactionAvailability(true);
 
 			InputMode = ECXCombatInputMode::Reaction;
 		}

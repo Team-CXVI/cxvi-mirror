@@ -271,7 +271,7 @@ public:
 
 /**
  * Message.Combat.ReactionAvailabilityChanged 채널 메시지 (전투 매니저 -> UI). 값이 바뀔 때만 전송
- * - 몬스터 공격이 진행 중(AttackStarted ~ 공격자의 행동 종료)일 때 방어 대상 기준의 가능 여부만 전달
+ * - 몬스터 행동 중(행동 시작 / 접근 포함 ~ 공격자의 행동 종료)일 때 방어 대상 기준의 가능 여부만 전달
  * - 표시 여부는 받는 쪽에서 판단
  */
 USTRUCT(BlueprintType)

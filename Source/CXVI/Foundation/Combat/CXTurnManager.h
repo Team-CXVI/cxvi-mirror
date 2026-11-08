@@ -115,7 +115,8 @@ private:
 	void ResetDefenseTargets();
 	void SetIncomingAttackInProgressForDefenders(bool bInProgress);
 	// 방어 대상 기준으로 회피 / 패링 가능 여부를 다시 계산. 값이 바뀌면 OnReactionAvailabilityChanged 호출
-	void UpdateReactionAvailability(bool bInAttackInProgress);
+	// bInEnemyActionActive : 몬스터 행동 시작(방어 대상 지정) ~ 공격자의 행동 종료 사이면 true
+	void UpdateReactionAvailability(bool bInEnemyActionActive);
 
 	// 페이즈 변경 함수
 	void NextTurnPhase(ECXCombatPhase& PreviousPhase);

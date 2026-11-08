@@ -14,7 +14,7 @@ struct FCXCombatReactionAvailabilityMessage;
 /**
  * 몬스터 공격 중 회피 / 패링 키 안내 (WBP_CombatReactionHint의 부모, WBP_CombatHUD에 배치)
  * - Message.Combat.ReactionAvailabilityChanged를 받아 회피 칸과 패링 칸을 각각 표시 / 숨김
- *   표시 구간은 몬스터 공격 진행 중(AttackStarted ~ 공격자의 행동 종료)
+ *   표시 구간은 몬스터 행동 중(행동 시작 / 접근 포함 ~ 공격자의 행동 종료)
  *   전체 공격처럼 패링할 수 없는 공격이면 패링 칸만 숨김
  * - 키 아이콘은 WBP에 배치한 WBP_InputHint(UCXInputHintWidget)가 담당
  * - 입력은 처리하지 않음. 회피 / 패링 조작은 ACXCommandCharacter가 담당
