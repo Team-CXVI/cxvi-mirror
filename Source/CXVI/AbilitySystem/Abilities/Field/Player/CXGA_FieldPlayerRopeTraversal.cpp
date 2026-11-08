@@ -744,7 +744,8 @@ void UCXGA_FieldPlayerRopeTraversal::StopRideSound()
 {
 	if (IsValid(RideAudioComp))
 	{
-		RideAudioComp->FadeOut(0.15f, 0.0f);
+		// 도착 후 착지 동작 동안 자연스럽게 잦아들도록 길게 페이드아웃.
+		RideAudioComp->FadeOut(0.45f, 0.0f);
 	}
 	RideAudioComp = nullptr;
 }
