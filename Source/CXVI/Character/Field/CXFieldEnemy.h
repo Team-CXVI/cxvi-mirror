@@ -10,6 +10,8 @@
 #include "GameFramework/Character.h"
 #include "CXFieldEnemy.generated.h"
 
+class USoundBase;
+
 /**
  * 
  */
@@ -90,6 +92,30 @@ protected:
 	virtual void SetAIAttackDelegate(const FAICharacterAttackFinished& InOnAttackFinished) override;
 	virtual float GetAISightHalfAngle() override;
 	virtual float GetAISightLossGraceTime() override;
+	virtual void OnAITargetDetected() override;
+
+	// 사운드 섹션.
+protected:
+	// 타깃이 없을 때 Idle 사운드 재생 후 다음 재생 예약.
+	void PlayIdleSound();
+
+protected:
+	// 평소에 가끔 내는 소리.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	TObjectPtr<USoundBase> IdleSound = nullptr;
+
+	// Idle 사운드 재생 간격(초). 이 범위 안에서 랜덤.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	float IdleSoundMinInterval = 6.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	float IdleSoundMaxInterval = 14.0f;
+
+	// 플레이어를 발견했을 때 내는 소리.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Sound")
+	TObjectPtr<USoundBase> DetectSound = nullptr;
+
+	FTimerHandle IdleSoundTimerHandle;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI")
