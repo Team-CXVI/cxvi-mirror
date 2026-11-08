@@ -10,6 +10,8 @@
 #include "AbilitySystem/Abilities/Combat/CXAbilityData.h"
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "AbilitySystem/Abilities/Combat/CXGA_Dodge.h"
+#include "Actor/Combat/CXCombatArena.h"
+#include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
 #include "AI/Combat/CXCombatAIController.h"
 
@@ -895,7 +897,24 @@ bool ACXCombatCharacterBase::ActionPhase()
 
 	const float Distance = GetCapsuleComponent()->GetScaledCapsuleRadius() + Target->GetCapsuleComponent()->GetScaledCapsuleRadius() + 25.f;
 
-	const FVector AttackLocation = Target->GetActorLocation() + Target->GetActorForwardVector() * Distance;
+	FVector AttackLocation = Target->GetActorLocation() + Target->GetActorForwardVector() * Distance;
+
+	const bool bShouldApproach = ShouldApproachTarget();
+	const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec();
+	const auto* AttackAbility = Spec ? Cast<UCXGameplayAbilityCombatBase>(Spec->Ability) : nullptr;
+
+	if (bShouldApproach && AttackAbility &&
+		AttackAbility->GetAttackTargetMode() == ECXAttackTargetMode::AllOpponents)
+	{
+		const auto* CombatManager = UCXCombatManagerSubsystem::TryGet(this);
+		const auto* Arena = CombatManager ? CombatManager->GetCombatArena() : nullptr;
+		if (IsValid(Arena))
+		{
+			AttackLocation = Arena->GetAreaAttackLocation();
+			UE_LOG(LogTemp, Display, TEXT("[범위 이동] %s -> %s"),
+				*GetName(), *AttackLocation.ToString());
+		}
+	}
 
 	// 접근 이동부터 공격 종료 까지 행동 중으로 취급
 	bDoingAction = true;
@@ -904,7 +923,7 @@ bool ACXCombatCharacterBase::ActionPhase()
 
 
 
-	if (!AIController->RequestCombatAction(Target, AttackLocation, OriginTransform.GetLocation(), ShouldApproachTarget()))
+	if (!AIController->RequestCombatAction(Target, AttackLocation, OriginTransform.GetLocation(), bShouldApproach))
 	{
 
 		bDoingAction = false;

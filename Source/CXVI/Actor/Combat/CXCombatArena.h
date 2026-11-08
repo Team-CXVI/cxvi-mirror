@@ -40,6 +40,8 @@ public:
 	FORCEINLINE int32 GetPlayerSlotCount() const { return PlayerSlots.Num(); }
 	FORCEINLINE int32 GetEnemySlotCount() const { return EnemySlots.Num(); }
 
+	FVector GetAreaAttackLocation() const { return GetActorTransform().TransformPosition(AreaAttackOffset); }
+
 	FTransform GetPlayerSlotFromIndex(int32 InIndex) const;
 	FTransform GetEnemySlotFromIndex(int32 InIndex) const;
 
@@ -58,6 +60,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Slots")
 	TArray<TObjectPtr<UArrowComponent>> EnemySlots;
+
+	UPROPERTY(EditAnywhere, Category = "Slots", meta = (MakeEditWidget = true))
+	FVector AreaAttackOffset = FVector::ZeroVector;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Camera")
 	TObjectPtr<UCameraComponent> BattleCamera;

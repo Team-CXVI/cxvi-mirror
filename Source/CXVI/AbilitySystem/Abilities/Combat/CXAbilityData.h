@@ -83,7 +83,7 @@ public:
 
 	// 배열 0번은 1타, 1번은 2타.
 	// 항목이 없으면 필요한 판정 수는 1개로 처리.
-	UPROPERTY(EditDefaultsOnly, Category = "JustTiming", meta = (ClampMin = "1"))
+	UPROPERTY(EditDefaultsOnly, Category = "JustTiming", meta = (ClampMin = "0"))
 	TArray<int32> RequiredTimingCounts;
 
 	// 배열 0번은 1타 섹션, 1번은 2타 섹션.

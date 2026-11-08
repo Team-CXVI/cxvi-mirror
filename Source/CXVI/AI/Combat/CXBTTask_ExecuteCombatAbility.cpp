@@ -42,11 +42,7 @@ EBTNodeResult::Type UCXBTTask_ExecuteCombatAbility::ExecuteTask(UBehaviorTreeCom
 
 	AbilityFinishedHandle = Character->OnCombatAbilityFinished.AddUObject(this, &UCXBTTask_ExecuteCombatAbility::HandleAbilityFinished);
 
-	if (const UCXCombatManagerSubsystem* Manager =
-		UCXCombatManagerSubsystem::TryGet(Character))
-	{
-		Manager->RequestCameraPreset(TEXT("Attack.CloseUp"), Character);
-	}
+
 
 	if (!Character->ExecuteCombatAbility())
 	{
