@@ -65,7 +65,10 @@ void UCXCombatCommandMenuComponent::HandleCommandMenuChanged(const FGameplayTag&
 	FTransform CharacterOrigin = CommandCharacter->GetOriginTransform();
 	CharacterOrigin.SetScale3D(FVector::OneVector);
 
+	// 숨겨져 있다가 표시되는 경우 (첫 오픈 / 타겟 선택 취소 후 복귀)
+	const bool bOpening = !IsVisible();
+
 	SetWorldTransform(InitTransform * *Placement * CharacterOrigin);
-	MenuWidget->SetCommandMenu(InMessage.MenuState, CommandCharacter);
+	MenuWidget->SetCommandMenu(InMessage.MenuState, CommandCharacter, bOpening);
 	SetVisibility(true);
 }
