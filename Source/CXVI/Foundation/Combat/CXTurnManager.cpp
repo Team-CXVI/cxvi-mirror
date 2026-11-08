@@ -284,6 +284,17 @@ void UCXTurnManager::HandleTurnResponse(const FCXCombatMessageData& Response)
 		return;
 	}
 
+	// 자유조준은 일반 행동 페이즈를 거치지 않으므로 발사 종료 시 전투 종료를 확인한다.
+	if (Response.MessageType == ECXCombatMessageType::AimShotCompleted)
+	{
+		if (Sender == CurrentTurnPlayer && ShouldEndBattle())
+		{
+			OnPlayerInputEnabledChanged.Broadcast(ECXCombatInputMode::Disabled);
+			EndBattle();
+		}
+		return;
+	}
+
 	if (Sender != CurrentTurnPlayer)
 	{
 		// 메시지가 왔는데 현재 턴플레이어가 아닌데 오는경우는 플레이어가 반격을 하는 상태

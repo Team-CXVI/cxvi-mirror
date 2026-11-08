@@ -36,6 +36,7 @@ enum class ECXCombatMessageType : uint8
 	AttackStarted,
 	ParrySucceeded,
 	ReturnCompleted,			
+	AimShotCompleted,
 };
 
 enum class ECXActionType : uint8
