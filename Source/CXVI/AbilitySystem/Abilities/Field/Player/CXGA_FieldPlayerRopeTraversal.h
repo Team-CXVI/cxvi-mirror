@@ -18,6 +18,8 @@ class UAnimMontage;
 class UCameraComponent;
 class UNiagaraSystem;
 class UNiagaraComponent;
+class USoundBase;
+class UAudioComponent;
 
 USTRUCT(BlueprintType)
 struct FCXRopeTraversalMontageSet
@@ -206,6 +208,16 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraComponent> HandFXComp;
+
+	// 사운드.
+	// 로프를 타고 이동하는 동안. 도착하거나 어빌리티가 끝나면 멈춤.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TObjectPtr<USoundBase> RideSound;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> RideAudioComp;
+
+	void StopRideSound();
 
 	// 로프를 타는 동안 FOV 넓힘. (도착하면 원래대로)
 	UPROPERTY(EditDefaultsOnly, Category = "Rope|Camera")

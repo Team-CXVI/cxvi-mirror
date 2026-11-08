@@ -25,6 +25,9 @@
 #include "NiagaraFunctionLibrary.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXPlayerGrapplingHookAbility)
 
@@ -269,6 +272,7 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
 
     // 취소·타임아웃으로 끝나도 이펙트가 몸에 남지 않게 정리.
     DeactivateGrapplingFX(HandFXComp);
+    StopFlightSound();
 
     UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
 
@@ -341,6 +345,13 @@ void UCXPlayerGrapplingHookAbility::HandleGrapplingLanded(const FHitResult& Hit)
     if (IsValid(LandDustFX))
     {
         UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LandDustFX, Hit.ImpactPoint);
+    }
+
+    // 3. 착지: 비행 소리 끄고 착지 소리.
+    StopFlightSound();
+    if (IsValid(LandSound))
+    {
+        UGameplayStatics::PlaySoundAtLocation(this, LandSound, Hit.ImpactPoint);
     }
 
     if (UWorld* World = GetWorld())
@@ -462,6 +473,12 @@ void UCXPlayerGrapplingHookAbility::OnShowCableEvent(FGameplayEventData Payload)
 
     Character->ShowCable(GrapplingTarget.Get());
 
+    // 1. 케이블이 나갈 때 소리.
+    if (IsValid(CableSound))
+    {
+        UGameplayStatics::SpawnSoundAttached(CableSound, Character->GetMesh(), HandSocket);
+    }
+
     // 팔 뻗을 때 카메라 멀어짐.
     GrapplingCameraBoom = Character->FindComponentByClass<USpringArmComponent>();
     if (GrapplingCameraBoom.IsValid())
@@ -509,6 +526,12 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
 
     // 2. 날아가는 동안 몸 전체 이펙트, 손 이펙트는 끄기.
     DeactivateGrapplingFX(HandFXComp);
+
+    // 2. 날아가는 동안 소리. 착지/종료 때 StopFlightSound로 끔.
+    if (IsValid(FlightSound))
+    {
+        FlightAudioComp = UGameplayStatics::SpawnSoundAttached(FlightSound, Character->GetRootComponent());
+    }
 
     GrapplingCamera = Character->FindComponentByClass<UCameraComponent>();
     if (GrapplingCamera.IsValid())
@@ -835,4 +858,13 @@ void UCXPlayerGrapplingHookAbility::RestoreFlightRotation()
         Movement->bOrientRotationToMovement = bSavedOrientRotationToMovement;
         Movement->bUseControllerDesiredRotation = bSavedUseControllerDesiredRotation;
     }
+}
+
+void UCXPlayerGrapplingHookAbility::StopFlightSound()
+{
+    if (IsValid(FlightAudioComp))
+    {
+        FlightAudioComp->FadeOut(0.1f, 0.0f);
+    }
+    FlightAudioComp = nullptr;
 }

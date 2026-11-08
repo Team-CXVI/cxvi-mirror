@@ -14,6 +14,8 @@ class UAnimMontage;
 class UNiagaraSystem;
 class UNiagaraComponent;
 class UCameraComponent;
+class USoundBase;
+class UAudioComponent;
 
 UENUM(BlueprintType)
 enum class ECXGrapplingPhase :uint8
@@ -152,6 +154,24 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UNiagaraComponent> HandFXComp;
+
+	// 사운드.
+	// 케이블이 나갈 때.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TObjectPtr<USoundBase> CableSound;
+
+	// 날아가는 동안. 착지하거나 어빌리티가 끝나면 멈춤.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TObjectPtr<USoundBase> FlightSound;
+
+	// 착지해서 끝날 때.
+	UPROPERTY(EditDefaultsOnly, Category = "Sound")
+	TObjectPtr<USoundBase> LandSound;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAudioComponent> FlightAudioComp;
+
+	void StopFlightSound();
 
 	// 비행 FOV
 	UPROPERTY(EditDefaultsOnly, Category = "Grappling|Camera")
