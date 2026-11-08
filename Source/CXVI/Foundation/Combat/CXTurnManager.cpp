@@ -461,6 +461,13 @@ bool UCXTurnManager::ProcessTurnResponse(const FCXCombatMessageData& Response, F
 			return false;
 		}
 
+		if (IsValid(CurrentTurnPlayer)
+			&& Response.Character.Get() == CurrentTurnPlayer.Get()
+			&& EnemyCharacters.Contains(CurrentTurnPlayer))
+		{
+			SetIncomingAttackInProgressForDefenders(false);
+		}
+
 		if (ShouldEndBattle())
 		{
 			EndBattle();
@@ -526,6 +533,11 @@ bool UCXTurnManager::ProcessTurnResponse(const FCXCombatMessageData& Response, F
 		}
 
 		CurrentAttackTotalHitCount = Response.TotalHitCount;
+
+		if (EnemyCharacters.Contains(Attacker))
+		{
+			SetIncomingAttackInProgressForDefenders(true);
+		}
 
 		// 새로운 공격이므로 이전 성공 기록 초기화.
 		ParrySuccessCounts.Reset();
@@ -777,6 +789,20 @@ void UCXTurnManager::ResetDefenseTargets()
 		if (IsValid(EnemyCharacters[Index]) && EnemyCharacters[Index]->GetIsDefenseTarget())
 		{
 			EnemyCharacters[Index]->SetIsDefenseTarget(false);
+		}
+	}
+}
+
+void UCXTurnManager::SetIncomingAttackInProgressForDefenders(bool bInProgress)
+{
+	for (ACXCombatCharacterBase* Player : PlayerCharacters)
+	{
+		if (IsValid(Player) && Player->GetIsDefenseTarget())
+		{
+			Player->SetIncomingAttackInProgress(bInProgress);
+
+			UE_LOG(LogTemp, Display, TEXT("[패리] %s / 적 공격 진행 중=%d"),
+				*Player->GetName(), bInProgress);
 		}
 	}
 }
