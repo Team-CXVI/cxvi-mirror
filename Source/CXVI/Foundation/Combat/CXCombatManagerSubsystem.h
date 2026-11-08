@@ -56,6 +56,7 @@ public:
 	void RequestToggleAimCamera(ACXCombatCharacterPlayer* Player) const;
 
 	FORCEINLINE double GetLastCombatElapsedSeconds() const { return LastCombatElapsedSeconds; }
+	const ACXCombatArena* GetCombatArena() const { return CombatArena.Get(); }
 
 	const TArray<TWeakObjectPtr<ACXCombatCharacterBase>> GetUpcomingTurns() const;
 

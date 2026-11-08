@@ -284,7 +284,10 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 			const int32 RequiredCount = AbilityData->RequiredTimingCounts.IsValidIndex(HitIndex) ?
 				FMath::Max(1, AbilityData->RequiredTimingCounts[HitIndex]) : 1;
 
-			bJustTimingSuccess = Timing->ConsumeSuccess(HitNumber, RequiredCount);
+			if (RequiredCount > 0)
+			{
+				bJustTimingSuccess = Timing->ConsumeSuccess(HitNumber, RequiredCount);
+			}
 		}
 	}
 
