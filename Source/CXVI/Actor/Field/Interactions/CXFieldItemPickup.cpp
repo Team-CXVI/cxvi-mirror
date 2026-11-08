@@ -105,7 +105,7 @@ void ACXFieldItemPickup::BeginPlay()
 	ItemPickupInteractionSphere->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::HandleInteractionBeginOverlap);
 	ItemPickupInteractionSphere->OnComponentEndOverlap.AddUniqueDynamic(this, &ThisClass::HandleInteractionEndOverlap);
 
-	ItemPickupPromptUI->SetRelativeLocation(FVector(0.0f, 0.0f, 100.0f));
+	ItemPickupPromptUI->SetRelativeLocation(FVector(0.0f, 0.0f, 50.0f));
 
 	// 아이템 크기 때문에 UI가 확대되지 않는다.
 	ItemPickupPromptUI->SetWorldScale3D(FVector::OneVector);
