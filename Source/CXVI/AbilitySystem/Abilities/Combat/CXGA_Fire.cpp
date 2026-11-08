@@ -9,6 +9,7 @@
 #include "Character/Combat/CXCombatCharacterEnemy.h"
 #include "Character/Combat/Components/CXWeakPointComponent.h"
 #include "AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
+#include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
 
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
@@ -84,6 +85,14 @@ void UCXGA_Fire::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGame
 	if (IsValid(Character))
 	{
 		Character->NotifyBattleAbilityEnded(Handle, bWasCancelled);
+	}
+
+	if (IsValid(Character) && Character->HasAuthority())
+	{
+		FCXCombatMessageData Response;
+		Response.Character = Character;
+		Response.MessageType = ECXCombatMessageType::AimShotCompleted;
+		Character->CombatMessageResponse(Response);
 	}
 }
 

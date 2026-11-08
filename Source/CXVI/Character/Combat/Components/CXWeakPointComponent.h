@@ -7,6 +7,8 @@
 #include "CXWeakPointComponent.generated.h"
 
 class UGameplayEffect;
+class UNiagaraComponent;
+class UNiagaraSystem;
 class UCXWeakPointComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCXWeakPointBroken, UCXWeakPointComponent*, WeakPoint);
@@ -29,12 +31,22 @@ public:
 	// 처음 파괴 될때만 true
 	bool TryBreak();
 
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 public:
 	// 약점 파괴시 표시 이벤트 들을 연결할 이벤트
 	UPROPERTY(BlueprintAssignable, Category = "Combat|WeakPoint")
 	FCXWeakPointBroken OnWeakPointBroken;
 
 private:
+	UPROPERTY(EditAnywhere, Category = "Combat|WeakPoint|Visual")
+	TObjectPtr<UNiagaraSystem> WeakPointSystem;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UNiagaraComponent> WeakPointFX;
+
 	UPROPERTY(EditAnywhere, Category = "Combat|WeakPoint")
 	FName WeakPointId = NAME_None;
 
