@@ -90,5 +90,7 @@ namespace CXVIGameplayTags
 
 	// Cue
 	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_Combat_Hit);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_HealingTint);
+	CXVI_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(GameplayCue_EnergyTint);
 
 }
