@@ -164,10 +164,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Sound")
 	TObjectPtr<USoundBase> FlightSound;
 
-	// 착지해서 끝날 때.
-	UPROPERTY(EditDefaultsOnly, Category = "Sound")
-	TObjectPtr<USoundBase> LandSound;
-
 	UPROPERTY(Transient)
 	TObjectPtr<UAudioComponent> FlightAudioComp;
 

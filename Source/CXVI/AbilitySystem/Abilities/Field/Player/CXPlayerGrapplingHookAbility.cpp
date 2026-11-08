@@ -347,12 +347,8 @@ void UCXPlayerGrapplingHookAbility::HandleGrapplingLanded(const FHitResult& Hit)
         UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LandDustFX, Hit.ImpactPoint);
     }
 
-    // 3. 착지: 비행 소리 끄고 착지 소리.
+    // 착지하면 비행 소리 끄기.
     StopFlightSound();
-    if (IsValid(LandSound))
-    {
-        UGameplayStatics::PlaySoundAtLocation(this, LandSound, Hit.ImpactPoint);
-    }
 
     if (UWorld* World = GetWorld())
     {
@@ -864,7 +860,8 @@ void UCXPlayerGrapplingHookAbility::StopFlightSound()
 {
     if (IsValid(FlightAudioComp))
     {
-        FlightAudioComp->FadeOut(0.1f, 0.0f);
+        // 착지 동작 동안 자연스럽게 잦아들도록 길게 페이드아웃.
+        FlightAudioComp->FadeOut(0.45f, 0.0f);
     }
     FlightAudioComp = nullptr;
 }
