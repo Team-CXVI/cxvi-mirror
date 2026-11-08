@@ -35,6 +35,8 @@ void UCXCombatCommandMenuComponent::EndPlay(const EEndPlayReason::Type EndPlayRe
 {
 	CommandMenuListener.Unregister();
 
+	SetRelativeTransform(InitTransform);
+
 	Super::EndPlay(EndPlayReason);
 }
 
