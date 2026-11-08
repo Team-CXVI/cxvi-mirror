@@ -291,6 +291,24 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToDestination()
 	if (IsValid(RideSound))
 	{
 		RideAudioComp = UGameplayStatics::SpawnSoundAttached(RideSound, Player->GetRootComponent());
+
+		// 도착 전에 소리 파일이 먼저 끝나면 뚝 끊기므로, 끝나기 직전에 미리 페이드아웃.
+		const float SoundDuration = RideSound->GetDuration();
+		if (IsValid(RideAudioComp) && SoundDuration < INDEFINITELY_LOOPING_DURATION)
+		{
+			const float FadeTime = FMath::Min(0.45f, SoundDuration * 0.4f);
+			TWeakObjectPtr<UAudioComponent> WeakComp = RideAudioComp;
+			FTimerHandle FadeHandle;
+			Player->GetWorldTimerManager().SetTimer(FadeHandle, FTimerDelegate::CreateWeakLambda(this, [this, WeakComp, FadeTime]()
+			{
+				// 이미 StopRideSound로 끈 경우는 건너뜀.
+				if (WeakComp.IsValid() && RideAudioComp == WeakComp.Get())
+				{
+					WeakComp->FadeOut(FadeTime, 0.0f);
+					RideAudioComp = nullptr;
+				}
+			}), SoundDuration - FadeTime, false);
+		}
 	}
 
 	// 로프 타는 동안 FOV 넓힘.

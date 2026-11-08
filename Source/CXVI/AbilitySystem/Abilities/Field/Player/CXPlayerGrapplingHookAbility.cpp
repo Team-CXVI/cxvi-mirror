@@ -527,6 +527,24 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
     if (IsValid(FlightSound))
     {
         FlightAudioComp = UGameplayStatics::SpawnSoundAttached(FlightSound, Character->GetRootComponent());
+
+        // 착지 전에 소리 파일이 먼저 끝나면 뚝 끊기므로, 끝나기 직전에 미리 페이드아웃.
+        const float SoundDuration = FlightSound->GetDuration();
+        if (IsValid(FlightAudioComp) && SoundDuration < INDEFINITELY_LOOPING_DURATION)
+        {
+            const float FadeTime = FMath::Min(0.45f, SoundDuration * 0.4f);
+            TWeakObjectPtr<UAudioComponent> WeakComp = FlightAudioComp;
+            FTimerHandle FadeHandle;
+            Character->GetWorldTimerManager().SetTimer(FadeHandle, FTimerDelegate::CreateWeakLambda(this, [this, WeakComp, FadeTime]()
+            {
+                // 이미 StopFlightSound로 끈 경우는 건너뜀.
+                if (WeakComp.IsValid() && FlightAudioComp == WeakComp.Get())
+                {
+                    WeakComp->FadeOut(FadeTime, 0.0f);
+                    FlightAudioComp = nullptr;
+                }
+            }), SoundDuration - FadeTime, false);
+        }
     }
 
     GrapplingCamera = Character->FindComponentByClass<UCameraComponent>();
