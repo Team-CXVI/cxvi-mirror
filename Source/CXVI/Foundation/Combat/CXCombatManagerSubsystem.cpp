@@ -486,13 +486,28 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 	PendingVictoryExp = 0;
 
 	// 승리 경험치를 유저 데이터의 파티원 전원에게 반영 (레벨업 포함). 결과 화면보다 먼저 반영
-	if (Message.EarnedExp > 0)
+	// 반영 전후 레벨을 파티원별 결과로 함께 전달 (결과 화면의 레벨 / 레벨업 표시)
+	if (bInVictory)
 	{
 		if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
 		{
-			UserData->AddPartyExp(Message.EarnedExp);
+			// AddMemberExp는 요소 값만 바꾸고 배열 크기는 바꾸지 않으므로 참조 유지
+			const TArray<FCXPartyMemberState>& Party = UserData->GetPartyMembers();
+			Message.MemberResults.Reserve(Party.Num());
+
+			for (int32 MemberIndex = 0; MemberIndex < Party.Num(); ++MemberIndex)
+			{
+				FCXCombatMemberResult& MemberResult = Message.MemberResults.AddDefaulted_GetRef();
+				MemberResult.CharacterId = Party[MemberIndex].CharacterId;
+				MemberResult.OldLevel = Party[MemberIndex].Level;
+
+				// 0 이하 경험치는 AddMemberExp가 무시 (레벨 변화 없음)
+				UserData->AddMemberExp(MemberIndex, Message.EarnedExp);
+
+				MemberResult.NewLevel = Party[MemberIndex].Level;
+			}
 		}
-		else
+		else if (Message.EarnedExp > 0)
 		{
 			UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 유저 데이터가 없어 경험치를 반영하지 못했습니다. EXP=%d"), Message.EarnedExp);
 		}

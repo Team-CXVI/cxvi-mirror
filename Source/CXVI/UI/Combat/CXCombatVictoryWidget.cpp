@@ -5,7 +5,13 @@
 
 #include "UI/CXInputHintWidget.h"
 #include "UI/CXUIManagerSubsystem.h"
+#include "UI/Combat/CXCombatVictoryMemberWidget.h"
+#include "Foundation/Combat/CXCombatTypes.h"
+#include "Foundation/UserData/CXUserDataSubsystem.h"
+#include "Foundation/UserData/CXCharacterDefinition.h"
 
+#include <CommonTextBlock.h>
+#include <Components/PanelWidget.h>
 #include <Input/CommonUIInputTypes.h>
 #include <Kismet/GameplayStatics.h>
 
@@ -21,6 +27,36 @@ UCXCombatVictoryWidget::UCXCombatVictoryWidget(const FObjectInitializer& ObjectI
 void UCXCombatVictoryWidget::SetOnConfirmed(FSimpleDelegate InOnConfirmed)
 {
 	OnConfirmed = MoveTemp(InOnConfirmed);
+}
+
+void UCXCombatVictoryWidget::SetResult(const FCXCombatResult& InResult)
+{
+	ExpText->SetText(FText::AsNumber(InResult.EarnedExp));
+
+	// Stack이 위젯을 재사용하므로 이전 전투의 파티원 결과를 비움
+	MemberBox->ClearChildren();
+
+	if (nullptr == MemberClass)
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[%s] MemberClass가 지정되지 않았습니다."), *GetName());
+		return;
+	}
+
+	const UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this);
+	if (nullptr == UserData)
+	{
+		return;
+	}
+
+	for (const FCXCombatMemberResult& Member : InResult.MemberResults)
+	{
+		const UCXCharacterDefinition* Definition = UserData->LoadCharacterDefinition(Member.CharacterId);
+
+		UCXCombatVictoryMemberWidget* MemberWidget = CreateWidget<UCXCombatVictoryMemberWidget>(this, MemberClass);
+		MemberWidget->SetMember(Definition ? Definition->Portrait : TSoftObjectPtr<UTexture2D>(), Member.NewLevel, Member.IsLeveledUp());
+
+		MemberBox->AddChild(MemberWidget);
+	}
 }
 
 void UCXCombatVictoryWidget::NativeOnInitialized()
