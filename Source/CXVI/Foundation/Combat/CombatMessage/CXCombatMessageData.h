@@ -268,3 +268,23 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	float Progress = 0.f;
 };
+
+/**
+ * Message.Combat.ReactionAvailabilityChanged 채널 메시지 (전투 매니저 -> UI). 값이 바뀔 때만 전송
+ * - 몬스터 공격이 진행 중(AttackStarted ~ 공격자의 행동 종료)일 때 방어 대상 기준의 가능 여부만 전달
+ * - 표시 여부는 받는 쪽에서 판단
+ */
+USTRUCT(BlueprintType)
+struct CXVI_API FCXCombatReactionAvailabilityMessage
+{
+	GENERATED_BODY()
+
+public:
+	// 살아 있는 방어 대상이 한 명 이상일 때 true
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bDodgeAvailable = false;
+
+	// 그중 이번 공격을 패링할 수 있는 대상이 있을 때 true (전체 공격이면 false)
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bParryAvailable = false;
+};
