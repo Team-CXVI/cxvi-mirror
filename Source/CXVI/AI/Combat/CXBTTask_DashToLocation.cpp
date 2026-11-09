@@ -2,6 +2,7 @@
 
 
 #include "AI/Combat/CXBTTask_DashToLocation.h"
+#include "Character/Combat/CXCombatCharacterBase.h"
 
 #include "AIController.h"
 #include "Animation/AnimInstance.h"
@@ -31,15 +32,16 @@ UCXBTTask_DashToLocation::UCXBTTask_DashToLocation()
 EBTNodeResult::Type UCXBTTask_DashToLocation::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
     AAIController* Controller = OwnerComp.GetAIOwner();
-    ACharacter* Character = Controller ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
+    ACXCombatCharacterBase* Character = Controller ? Cast<ACXCombatCharacterBase>(Controller->GetPawn()) : nullptr;
     const UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
     const FName KeyName = DestinationKey.SelectedKeyName;
 
-    if (!Character || !Blackboard || !Blackboard->IsVectorValueSet(KeyName) || !DashMontage)
+    if (!Character || !Blackboard || !Blackboard->IsVectorValueSet(KeyName) || !Character->GetDashMontage())
     {
         return EBTNodeResult::Failed;
     }
 
+    DashMontage = Character->GetDashMontage();
     Destination = Blackboard->GetValueAsVector(KeyName);
     const FVector Delta = Destination - Character->GetActorLocation();
 

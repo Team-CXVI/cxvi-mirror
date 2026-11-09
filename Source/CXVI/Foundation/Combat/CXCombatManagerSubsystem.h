@@ -52,7 +52,7 @@ public:
 	FORCEINLINE ECXCombatState GetCombatState() const { return CombatState; }
 
 	void RequestMenuCamera(ECommandMenuState MenuState, const ACXCombatCharacterBase* CameraSubject) const;
-	void RequestCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride = {}) const;
+	void RequestCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject = nullptr, TOptional<FVector> AnchorLocationOverride = {}) const;
 	void RequestToggleAimCamera(ACXCombatCharacterPlayer* Player) const;
 
 	FORCEINLINE double GetLastCombatElapsedSeconds() const { return LastCombatElapsedSeconds; }

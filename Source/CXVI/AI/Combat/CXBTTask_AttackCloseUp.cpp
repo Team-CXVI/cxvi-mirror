@@ -4,7 +4,7 @@
 #include "AI/Combat/CXBTTask_AttackCloseUp.h"
 
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
-#include "Character/Combat/CXCombatCharacterBase.h"
+#include "Character/Combat/CXCombatCharacterPlayer.h"
 
 #include "AIController.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
@@ -21,7 +21,7 @@ EBTNodeResult::Type UCXBTTask_AttackCloseUp::ExecuteTask(UBehaviorTreeComponent&
 {
 	AAIController* AIController = OwnerComp.GetAIOwner();
 
-	ACXCombatCharacterBase* Character = AIController ? Cast<ACXCombatCharacterBase>(AIController->GetPawn()) : nullptr;
+	ACXCombatCharacterPlayer* Character = AIController ? Cast<ACXCombatCharacterPlayer>(AIController->GetPawn()) : nullptr;
 
 	if (!IsValid(Character))
 	{

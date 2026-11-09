@@ -39,7 +39,7 @@ private:
     UPROPERTY(EditAnywhere, Category = "Dash")
     FBlackboardKeySelector DestinationKey;
 
-    UPROPERTY(EditAnywhere, Category = "Dash")
+    UPROPERTY(VisibleAnywhere, Category = "Dash")
     TObjectPtr<UAnimMontage> DashMontage;
 
     UPROPERTY(EditAnywhere, Category = "Dash", meta = (ClampMin = "0.0"))

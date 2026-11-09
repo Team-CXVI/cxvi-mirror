@@ -46,7 +46,7 @@ public:
 	FTransform GetEnemySlotFromIndex(int32 InIndex) const;
 
 	void ShowMenuCamera(ECommandMenuState MenuState, const ACXCombatCharacterBase* CameraSubject);
-	void ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride = {});
+	void ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject = nullptr, TOptional<FVector> AnchorLocationOverride = {});
 
 protected:
 	virtual void Tick(float DeltaSeconds) override;

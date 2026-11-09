@@ -149,8 +149,7 @@ void ACXCombatArena::ShowMenuCamera(ECommandMenuState MenuState, const ACXCombat
 
 void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride)
 {
-	if (PresetId.IsNone() || !IsValid(MenuCameraData.Get()) ||
-		!IsValid(CameraSubject) || !IsValid(BattleCamera.Get()))
+	if (PresetId.IsNone() || !IsValid(MenuCameraData.Get()) || !IsValid(BattleCamera.Get()))
 	{
 		return;
 	}
@@ -164,14 +163,17 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 		return;
 	}
 
-	const FTransform CurrentTransform = CameraSubject->GetActorTransform();
+	const bool bHasCameraSubject = IsValid(CameraSubject);
+	const FTransform CurrentTransform = bHasCameraSubject
+		? CameraSubject->GetActorTransform()
+		: GetActorTransform();
 	FTransform CameraAnchor = CurrentTransform;
 
 	if (AnchorLocationOverride.IsSet())
 	{
 		CameraAnchor.SetLocation(AnchorLocationOverride.GetValue());
 	}
-	else if (Preset->bUseOriginLocation)
+	else if (bHasCameraSubject && Preset->bUseOriginLocation)
 	{
 		const FTransform& Origin = CameraSubject->GetOriginTransform();
 		FVector HomeLocation = Origin.GetLocation();
@@ -184,9 +186,9 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 	}
 
 	const FVector SubjectLocation = CameraAnchor.GetLocation();
-	FVector FocusLocation = SubjectLocation;
+	FVector FocusLocation = GetActorLocation();
 
-	if (!Preset->FocusName.IsNone())
+	if (bHasCameraSubject && !Preset->FocusName.IsNone())
 	{
 		const USceneComponent* FocusComponent =
 			CameraSubject->FindComponentByTag<USceneComponent>(Preset->FocusName);
@@ -201,9 +203,15 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 
 		FocusLocation = CameraAnchor.TransformPosition(LocalFocus);
 	}
+	
+
+	const FTransform CameraOffsetBasis = bHasCameraSubject
+		? CameraSubject->GetOriginTransform()
+		: GetActorTransform();
 
 	const FVector WorldOffset =
-		CameraSubject->GetOriginTransform().TransformVectorNoScale(Preset->CameraOffset);
+		CameraOffsetBasis.TransformVectorNoScale(Preset->CameraOffset);
+
 	const FVector TargetLocation = SubjectLocation + WorldOffset;
 	const FVector LookDirection = FocusLocation - TargetLocation;
 

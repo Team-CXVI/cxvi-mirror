@@ -905,7 +905,13 @@ bool ACXCombatCharacterBase::ActionPhase()
 
 	const float Distance = GetCapsuleComponent()->GetScaledCapsuleRadius() + Target->GetCapsuleComponent()->GetScaledCapsuleRadius() + 25.f;
 
-	FVector AttackLocation = Target->GetActorLocation() + Target->GetActorForwardVector() * Distance;
+	const FTransform TargetAnchor = PendingAction.Type == ECXActionType::CounterAttack
+		? Target->GetActorTransform()
+		: Target->GetOriginTransform();
+
+	FVector AttackLocation =
+		TargetAnchor.GetLocation() + TargetAnchor.GetUnitAxis(EAxis::X) * Distance;
+	AttackLocation.Z = Target->GetActorLocation().Z;
 
 	const bool bShouldApproach = ShouldApproachTarget();
 	const FGameplayAbilitySpec* Spec = GetSelectedAttackSpec();

@@ -84,6 +84,7 @@ public:
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
 	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
+	FORCEINLINE TObjectPtr<class UAnimMontage> GetDashMontage() const { return DashMontage; }
 
 
 
@@ -253,4 +254,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
 	TArray<TObjectPtr<USoundBase>> MoveStartSounds;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Montage|Dash")
+	TObjectPtr<class UAnimMontage> DashMontage;
 };
