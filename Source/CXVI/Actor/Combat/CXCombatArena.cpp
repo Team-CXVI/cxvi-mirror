@@ -188,10 +188,19 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 	const FVector SubjectLocation = CameraAnchor.GetLocation();
 	FVector FocusLocation = GetActorLocation();
 
-	if (bHasCameraSubject && !Preset->FocusName.IsNone())
+
+	if (!Preset->FocusName.IsNone())
 	{
-		const USceneComponent* FocusComponent =
-			CameraSubject->FindComponentByTag<USceneComponent>(Preset->FocusName);
+		USceneComponent* FocusComponent;
+		if(bHasCameraSubject)
+		{ 
+			FocusComponent = CameraSubject->FindComponentByTag<USceneComponent>(Preset->FocusName);
+		}
+		else
+		{
+			FocusComponent = FindComponentByTag<USceneComponent>(Preset->FocusName);
+		}
+
 		if (!IsValid(FocusComponent))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("[전투 카메라] %s에서 시선점 태그 '%s'를 찾지 못했습니다."),

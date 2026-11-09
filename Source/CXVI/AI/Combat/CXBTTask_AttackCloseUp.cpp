@@ -28,6 +28,11 @@ EBTNodeResult::Type UCXBTTask_AttackCloseUp::ExecuteTask(UBehaviorTreeComponent&
 		return EBTNodeResult::Failed;
 	}
 
+	if (!Character->GetIsTurn())
+	{
+		return EBTNodeResult::Succeeded;
+	}
+
 	if (const UCXCombatManagerSubsystem* Manager =
 		UCXCombatManagerSubsystem::TryGet(Character))
 	{
