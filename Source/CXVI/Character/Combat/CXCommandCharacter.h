@@ -84,6 +84,9 @@ private:
 
 	void SubmitActionToPlayer(const FCXActionSelection& Selection);
 
+	// 아이템 메뉴에서 슬롯 선택. ItemId는 ACXCombatCharacterPlayer::GetItemIdForSlot 기준. 빈 슬롯이면 무시
+	void SelectItemSlot(int32 SlotIndex);
+
 	void OnAimModeInput();
 
 	void OnMouseLookInput(const FInputActionValue& Value);
