@@ -15,6 +15,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TimerManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXFieldItemPickup)
 
@@ -91,6 +93,15 @@ void ACXFieldItemPickup::Pickup(ACXFieldPlayerCharacter* Player)
 	else
 	{
 		UserData->MarkItemCollected(SpawnId);
+	}
+
+	if (IsValid(PickupSound))
+	{
+		UGameplayStatics::PlaySoundAtLocation(
+			this,
+			PickupSound,
+			GetActorLocation()
+		);
 	}
 
 	// 태그·등록·UI 정리는 EndPlay에서 처리.

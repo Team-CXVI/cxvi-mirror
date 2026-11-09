@@ -11,6 +11,7 @@
 
 class ACXFieldPlayerCharacter;
 class UAbilitySystemComponent;
+class USoundBase;
 
 UCLASS()
 class CXVI_API ACXFieldItemPickup : public AActor
@@ -90,6 +91,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Item|UI")
 	TObjectPtr<class UWidgetComponent> ItemPickupPromptUI;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Audio")
+	TObjectPtr<USoundBase> PickupSound = nullptr;
 
 private:
 	// 이 아이템을 생성한 스포너의 ID. 획득 기록에 사용.
