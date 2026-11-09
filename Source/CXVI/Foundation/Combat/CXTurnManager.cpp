@@ -127,6 +127,8 @@ void UCXTurnManager::SetTurnPreviewCount(int32 NewCount)
 
 void UCXTurnManager::ResetBattle()
 {
+	UpdateReactionAvailability(false);
+
 	UnbindAllTurnResponseDelegates();
 	PlayerCharacters.Reset();
 	EnemyCharacters.Reset();
@@ -802,6 +804,9 @@ void UCXTurnManager::ResetDefenseTargets()
 			EnemyCharacters[Index]->SetIsDefenseTarget(false);
 		}
 	}
+
+	// SetIsDefenseTarget(false)가 공격 진행 상태도 지우므로 함께 갱신
+	UpdateReactionAvailability(false);
 }
 
 void UCXTurnManager::SetIncomingAttackInProgressForDefenders(bool bInProgress)
@@ -816,6 +821,42 @@ void UCXTurnManager::SetIncomingAttackInProgressForDefenders(bool bInProgress)
 				*Player->GetName(), bInProgress);
 		}
 	}
+
+	UpdateReactionAvailability(bInProgress);
+}
+
+void UCXTurnManager::UpdateReactionAvailability(bool bInEnemyActionActive)
+{
+	bool bNewDodgeAvailable = false;
+	bool bNewParryAvailable = false;
+
+	if (bInEnemyActionActive)
+	{
+		for (const ACXCombatCharacterBase* Player : PlayerCharacters)
+		{
+			if (!IsValid(Player) || !Player->GetIsCharacterAlive() || !Player->GetIsDefenseTarget())
+			{
+				continue;
+			}
+
+			bNewDodgeAvailable = true;
+
+			if (Player->CanParryIncomingAttack())
+			{
+				bNewParryAvailable = true;
+			}
+		}
+	}
+
+	if (bNewDodgeAvailable == bReactionDodgeAvailable && bNewParryAvailable == bReactionParryAvailable)
+	{
+		return;
+	}
+
+	bReactionDodgeAvailable = bNewDodgeAvailable;
+	bReactionParryAvailable = bNewParryAvailable;
+
+	OnReactionAvailabilityChanged.Broadcast(bReactionDodgeAvailable, bReactionParryAvailable);
 }
 
 void UCXTurnManager::NextTurnPhase(ECXCombatPhase& PreviousPhase)
@@ -867,6 +908,9 @@ void UCXTurnManager::SendPhaseRequest(const FCXCombatMessageData& OutMessage)
 				UE_LOG(LogTemp, Display, TEXT("[방어 대상 지정] %s"),
 					*Target->GetName());
 			}
+
+			// 몬스터 행동 시작(접근 포함)부터 회피 / 패링 키 안내 표시
+			UpdateReactionAvailability(true);
 
 			InputMode = ECXCombatInputMode::Reaction;
 		}

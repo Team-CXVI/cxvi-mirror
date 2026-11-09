@@ -76,6 +76,9 @@ private:
 
 	void HandleUpcomingTurnsChanged();
 
+	// 턴 매니저의 회피 / 패링 가능 여부를 UI 메시지로 전달
+	void HandleReactionAvailabilityChanged(bool bInDodgeAvailable, bool bInParryAvailable);
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Manager")
 	TObjectPtr<UCXTurnManager> TurnManager;
