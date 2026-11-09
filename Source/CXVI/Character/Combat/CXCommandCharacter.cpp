@@ -353,14 +353,7 @@ void ACXCommandCharacter::HandleInputSlot1()
 	}
 	case ECommandMenuState::ItemMenu:
 	{
-		UE_LOG(LogTemp, Display, TEXT("1번아이템 선택"));
-
-		SavedSelection.Clear();
-		SavedSelection.Type = ECXActionType::Item;
-		SavedSelection.ItemId = TEXT("HealingTint");
-		SavedSelection.TargetTeam = ECXTargetTeam::Player;
-
-		SubmitActionToPlayer(SavedSelection);
+		SelectItemSlot(0);
 		return;
 	}
 	}
@@ -394,13 +387,7 @@ void ACXCommandCharacter::HandleInputSlot2()
 	}
 	case ECommandMenuState::ItemMenu:
 	{
-		UE_LOG(LogTemp, Display, TEXT("2번 아이템 선택"));
-		SavedSelection.Clear();
-		SavedSelection.Type = ECXActionType::Item;
-		SavedSelection.ItemId = TEXT("EnergyTint");
-		SavedSelection.TargetTeam = ECXTargetTeam::Player;
-
-		SubmitActionToPlayer(SavedSelection);
+		SelectItemSlot(1);
 		return;
 	}
 	}
@@ -436,8 +423,7 @@ void ACXCommandCharacter::HandleInputSlot3()
 	}
 	case ECommandMenuState::ItemMenu:
 	{
-		UE_LOG(LogTemp, Display, TEXT("3번 아이템 선택"));
-
+		SelectItemSlot(2);
 		return;
 	}
 	}
@@ -711,6 +697,27 @@ void ACXCommandCharacter::SubmitActionToPlayer(const FCXActionSelection& Selecti
 	// SubmitAction 내부의 델리게이트가 동기 실행될 수 있어 전송 전에 메뉴를 준비한다.
 	TargetReturnMenu = MenuState;
 	Player->SubmitAction(Selection);
+}
+
+void ACXCommandCharacter::SelectItemSlot(int32 SlotIndex)
+{
+	ACXCombatCharacterPlayer* Player = CommandCharacter.Get();
+	const FName ItemId = IsValid(Player) ? Player->GetItemIdForSlot(SlotIndex) : NAME_None;
+
+	if (ItemId.IsNone())
+	{
+		UE_LOG(LogTemp, Display, TEXT("%d번 아이템 슬롯이 비어 있음"), SlotIndex + 1);
+		return;
+	}
+
+	UE_LOG(LogTemp, Display, TEXT("%d번 아이템 선택 : %s"), SlotIndex + 1, *ItemId.ToString());
+
+	SavedSelection.Clear();
+	SavedSelection.Type = ECXActionType::Item;
+	SavedSelection.ItemId = ItemId;
+	SavedSelection.TargetTeam = ECXTargetTeam::Player;
+
+	SubmitActionToPlayer(SavedSelection);
 }
 
 

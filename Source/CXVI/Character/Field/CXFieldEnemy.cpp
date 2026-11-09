@@ -17,6 +17,8 @@
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
@@ -267,6 +269,37 @@ void ACXFieldEnemy::BeginPlay()
 	Super::BeginPlay();
 	
 	PauseAIForSeconds(3.0f);
+
+	// 첫 Idle 사운드 예약. 시점이 랜덤이라 여러 마리가 동시에 울지 않음.
+	if (IsValid(IdleSound))
+	{
+		GetWorldTimerManager().SetTimer(IdleSoundTimerHandle, this, &ThisClass::PlayIdleSound,
+			FMath::FRandRange(IdleSoundMinInterval, IdleSoundMaxInterval), false);
+	}
+}
+
+void ACXFieldEnemy::PlayIdleSound()
+{
+	// 플레이어를 쫓는 중이 아닐 때만 재생.
+	const AAIController* AIController = Cast<AAIController>(GetController());
+	const UBlackboardComponent* Blackboard = IsValid(AIController) ? AIController->GetBlackboardComponent() : nullptr;
+
+	if (Blackboard && Blackboard->GetValueAsObject(BBKEY_TARGET) == nullptr)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, IdleSound, GetActorLocation());
+	}
+
+	// 다음 재생 예약.
+	GetWorldTimerManager().SetTimer(IdleSoundTimerHandle, this, &ThisClass::PlayIdleSound,
+		FMath::FRandRange(IdleSoundMinInterval, IdleSoundMaxInterval), false);
+}
+
+void ACXFieldEnemy::OnAITargetDetected()
+{
+	if (IsValid(DetectSound))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, DetectSound, GetActorLocation());
+	}
 }
 
 void ACXFieldEnemy::AttackEnded(UAnimMontage* Montage, bool bInterrupted)

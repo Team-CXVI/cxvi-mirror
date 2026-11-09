@@ -48,6 +48,9 @@ public:
 	void SetSkillRowPrefix(FName InPrefix) { SkillRowPrefix = InPrefix; }
 
 	const FCXSkillRow* GetSkillRowForSlot(int32 SlotIndex) const;
+
+	// 전투 아이템 메뉴 슬롯의 ItemId (DT_Item Row 이름). 비어 있는 슬롯이면 NAME_None
+	FName GetItemIdForSlot(int32 SlotIndex) const;
 	bool PrepareSelectedSkill(int32 SlotIndex);
 
 	const float* FindPreparedSkillAPCost(FGameplayAbilitySpecHandle Handle) const { return PreparedSkillAPCosts.Find(Handle); }

@@ -47,6 +47,9 @@ public:
 	// 캐릭터에 델리게이트를 전달할 때 사용할 함수.
 	virtual void SetAIAttackDelegate(const FAICharacterAttackFinished& InOnAttackFinished) = 0;
 
+	// 감지 서비스가 타깃을 새로 잡았을 때 호출. 감지 반응(사운드 등)이 필요한 에너미만 구현.
+	virtual void OnAITargetDetected() {}
+
 	// 공격 종료 시에 호출할 델리게이트
 	FAICharacterAttackFinished OnAttackFinished;
 	

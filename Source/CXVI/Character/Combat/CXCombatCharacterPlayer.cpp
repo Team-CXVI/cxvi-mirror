@@ -295,6 +295,19 @@ const FCXSkillRow* ACXCombatCharacterPlayer::GetSkillRowForSlot(int32 SlotIndex)
 	return UCXGameplayDataSubsystem::Get(this).FindSkillRow(SkillRowPrefix, SkillName);
 }
 
+FName ACXCombatCharacterPlayer::GetItemIdForSlot(int32 SlotIndex) const
+{
+	// 전투 아이템 메뉴 슬롯 순서. 입력(ACXCommandCharacter)과 메뉴 표시(UCXCombatCommandMenuWidget)가 이 목록을 함께 사용
+	static const FName CombatItemSlots[] = { TEXT("HealingTint"), TEXT("EnergyTint") };
+
+	if (SlotIndex < 0 || SlotIndex >= UE_ARRAY_COUNT(CombatItemSlots))
+	{
+		return NAME_None;
+	}
+
+	return CombatItemSlots[SlotIndex];
+}
+
 bool ACXCombatCharacterPlayer::PrepareSelectedSkill(int32 SlotIndex)
 {
 	if (!IsValid(ASC) || SlotIndex < 0 || SlotIndex >= 3)

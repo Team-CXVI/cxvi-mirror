@@ -117,6 +117,10 @@ public:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	int32 EarnedExp = 0;
+
+	// 승리 시 파티원별 결과 (경험치 반영 전후 레벨). 승리가 아니면 비어 있음
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	TArray<FCXCombatMemberResult> MemberResults;
 };
 
 /** Message.Combat.TurnOrderChanged 채널 메시지. 받는 쪽은 UCXCombatManagerSubsystem::GetUpcomingTurns()로 다시 읽음 */
