@@ -158,6 +158,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Sight")
 	float SightHalfAngle = 60.0f;
 
+	// 플레이어를 감지하는 거리.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Sight")
+	float DetectRange = 400.0f;
+
 	// 타깃이 보이지 않아도 추적을 유지할 시간.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite,Category="AI|Sight")
 	float SightLossGraceTime = 2.0f;
@@ -181,7 +185,7 @@ protected:
 	float AttackHitRadius = 50.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack|Hit")
-	bool bDrawAttackHitDebug = true;
+	bool bDrawAttackHitDebug = false;
 
 
 	// 스포너 변수.

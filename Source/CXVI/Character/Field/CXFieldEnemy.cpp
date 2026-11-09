@@ -450,7 +450,7 @@ FVector ACXFieldEnemy::GetAIPatrolCenter()
 
 float ACXFieldEnemy::GetAIDetectRange()
 {
-	return 400.0f;
+	return DetectRange;
 }
 
 float ACXFieldEnemy::GetAIAttackRange()
