@@ -12,6 +12,7 @@
 #include "CXFieldEnemy.generated.h"
 
 class USoundBase;
+class ACXFieldPlayerCharacter;
 
 /**
  * 
@@ -68,6 +69,17 @@ public:
 	void OnSceneSuspended_Implementation();
 
 	void OnSceneResumed_Implementation();
+
+	// 연출.
+protected:
+	// 공격 명중 시 슬로우 + 카메라 당기기 연출 후 전투 진입 요청.
+	void SuccessedAttackHit(ACXFieldPlayerCharacter* Player);
+
+	// 필드 몬스터 전체 AI 정지(true) / 재개(false).
+	void SetFieldEnemiesSuspended(UWorld* World, bool bSuspended) const;
+
+	// 몬스터 선공으로 전투 진입 요청. 반환값: 요청 성공 여부.
+	bool RequestEnemyAttackBattle(UWorld* World);
 
 protected:
 	virtual void BeginPlay() override;
