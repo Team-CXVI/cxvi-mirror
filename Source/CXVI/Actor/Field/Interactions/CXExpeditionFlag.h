@@ -21,7 +21,9 @@ public:
 	// Sets default values for this actor's properties
 	ACXExpeditionFlag();
 
-	virtual void OnConstruction(const FTransform& Transform) override;
+	//virtual void OnConstruction(const FTransform& Transform) override;
+
+	virtual void PostRegisterAllComponents() override;
 
 public:
 	// 이 플레이어에게 플래그를 사용할 수 있는지 물어보는 함수.
