@@ -16,6 +16,7 @@ class ACXCombatCharacterBase;
 class ACXCombatCharacterPlayer;
 class UCXTurnManager;
 class UCXLevelDefinition;
+class UCXUserDataSubsystem;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogCXCombat, Log, All);
 
@@ -60,6 +61,11 @@ public:
 
 	const TArray<TWeakObjectPtr<ACXCombatCharacterBase>> GetUpcomingTurns() const;
 
+#if !UE_BUILD_SHIPPING
+	// 디버그 전투 종료. 실제 종료와 같은 경로(HP / 경험치 반영 -> Message.Combat.End)로 진행
+	void DebugEndBattle(bool bInVictory);
+#endif
+
 protected:
 	virtual void PostInitialize() override;
 
@@ -71,6 +77,9 @@ private:
 	const UCXLevelDefinition* GetCurrentLevelDefinition() const;
 
 	void HandleBattleEnded(bool bInVictory, bool bInPartyWiped, double InElapsedSeconds);
+
+	// 전투 캐릭터의 현재 HP를 유저 데이터 파티원에게 반영 (아군은 파티 순서대로 스폰됨)
+	void ApplyPartyHealthToUserData(UCXUserDataSubsystem& InUserData) const;
 
 	void HandlePlayerInputModeChanged(ECXCombatInputMode NewInputMode);
 
@@ -94,4 +103,7 @@ private:
 	double LastCombatElapsedSeconds = 0.f;
 	
 	int32 PendingVictoryExp = 0;
+
+	// 아군이 유저 데이터 파티로 스폰됐는지 (클래스를 직접 넘긴 진입이면 파티원과 대응되지 않으므로 HP를 반영하지 않음)
+	bool bPartyFromUserData = false;
 };

@@ -413,6 +413,23 @@ bool ACXCombatCharacterBase::ExecuteCombatAbility()
 
 void ACXCombatCharacterBase::CompleteCombatBehavior()
 {
+	
+
+	bWaitingForReturn = false;
+
+	if (SavedMessage.Phase == ECXCombatPhase::ReturnPhase)
+	{
+		FCXCombatMessageData Response;
+		Response.Character = this;
+		Response.Phase = ECXCombatPhase::ReturnPhase;
+		Response.MessageType = ECXCombatMessageType::ReturnCompleted;
+
+		CombatMessageResponse(Response);
+	}
+}
+
+void ACXCombatCharacterBase::ReturnToOriginTransform()
+{
 	ACXCombatAIController* AIController = Cast<ACXCombatAIController>(GetController());
 
 	if (!AIController || !AIController->EndCombatAction())
@@ -440,18 +457,6 @@ void ACXCombatCharacterBase::CompleteCombatBehavior()
 
 	// 위치는 Move To로 돌아오고 방향만 복원.
 	SetActorRotation(OriginTransform.GetRotation().Rotator());
-
-	bWaitingForReturn = false;
-
-	if (SavedMessage.Phase == ECXCombatPhase::ReturnPhase)
-	{
-		FCXCombatMessageData Response;
-		Response.Character = this;
-		Response.Phase = ECXCombatPhase::ReturnPhase;
-		Response.MessageType = ECXCombatMessageType::ReturnCompleted;
-
-		CombatMessageResponse(Response);
-	}
 }
 
 void ACXCombatCharacterBase::CancelCombatAbility()
