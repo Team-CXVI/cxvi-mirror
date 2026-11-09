@@ -58,9 +58,9 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	// Widget
 	HpBar = CreateDefaultSubobject<UWidgetComponent>(TEXT("HpBar"));
 	HpBar->SetupAttachment(GetMesh());
-	HpBar->SetRelativeLocation(FVector(0.f, 0.f, 180.f));
+	HpBar->SetRelativeLocation(FVector(0.f, 0.f, 150.f));
 	HpBar->SetWidgetSpace(EWidgetSpace::Screen);
-	HpBar->SetDrawSize(FVector2D(150.f, 20.f));
+	HpBar->SetDrawSize(FVector2D(180.f, 20.f));
 	HpBar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	// Damage UI Widget Anchor
