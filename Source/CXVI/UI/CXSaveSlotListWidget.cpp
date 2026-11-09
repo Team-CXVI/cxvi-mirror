@@ -5,6 +5,7 @@
 
 #include "UI/CXUIManagerSubsystem.h"
 #include "UI/CXSaveSlotEntryWidget.h"
+#include "UI/CXSystemMessageIds.h"
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "Tags/CXGameplayTags.h"
 
@@ -143,8 +144,7 @@ void UCXSaveSlotListWidget::HandleLoadSlotClicked(int32 InSlotIndex)
 {
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
 	{
-		// TODO : 텍스트 데이터 테이블 작업 때 본문 ID 지정
-		UIManager->ShowConfirmCancelPopup(NAME_None, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmLoad, InSlotIndex));
+		UIManager->ShowConfirmCancelPopup(CXSystemMessageIds::Save_LoadConfirm, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmLoad, InSlotIndex));
 	}
 }
 
@@ -165,8 +165,7 @@ void UCXSaveSlotListWidget::HandleSaveSlotClicked(int32 InSlotIndex)
 
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
 	{
-		// TODO : 텍스트 데이터 테이블 작업 때 본문 ID 지정
-		UIManager->ShowConfirmCancelPopup(NAME_None, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmSave, InSlotIndex));
+		UIManager->ShowConfirmCancelPopup(CXSystemMessageIds::Save_OverwriteConfirm, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmSave, InSlotIndex));
 	}
 }
 
@@ -185,7 +184,6 @@ void UCXSaveSlotListWidget::ShowSaveFailedPopup()
 {
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
 	{
-		// TODO : 텍스트 데이터 테이블 작업 때 본문 ID 지정
-		UIManager->ShowConfirmPopup(NAME_None);
+		UIManager->ShowConfirmPopup(CXSystemMessageIds::Save_Failed);
 	}
 }
