@@ -67,6 +67,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	bool bShouldApproach = true;
 
+	// 저스트 타이밍 결과와 관계없이 모든 타격에 회피 불가를 적용한다.
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	bool bAlwaysUndodgeable = false;
+
 	// 이번 공격이 적용될 대상 범위.
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	ECXAttackTargetMode AttackTargetMode = ECXAttackTargetMode::Single;

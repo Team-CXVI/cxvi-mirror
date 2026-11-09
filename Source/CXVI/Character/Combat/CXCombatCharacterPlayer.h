@@ -75,7 +75,9 @@ protected:
 
 	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const override;
 
-	
+	// 스킬이면 슬롯의 스킬 행 DisplayName (커맨드 메뉴와 같은 GetSkillRowForSlot 기준)
+	virtual FText GetSelectedActionName() const override;
+
 
 
 private:

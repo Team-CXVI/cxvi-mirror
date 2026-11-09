@@ -510,6 +510,21 @@ const FGameplayAbilitySpec* ACXCombatCharacterPlayer::GetSelectedAttackSpec() co
 	return nullptr;
 }
 
+FText ACXCombatCharacterPlayer::GetSelectedActionName() const
+{
+	const FCXActionSelection& Action = GetPendingAction();
+
+	if (Action.Type == ECXActionType::Skill)
+	{
+		if (const FCXSkillRow* Row = GetSkillRowForSlot(Action.SlotIndex))
+		{
+			return Row->DisplayName;
+		}
+	}
+
+	return FText::GetEmpty();
+}
+
 bool ACXCombatCharacterPlayer::UseItem(FName ItemId, ACXCombatCharacterBase* Target)
 {
 	if (bUsingItem || !HasAuthority() || !GetIsTurn()
