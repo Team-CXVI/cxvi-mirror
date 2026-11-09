@@ -284,6 +284,11 @@ void ACXCommandCharacter::HandleInputConfirm()
 		}
 
 		Player->SubmitTarget(TargetCandidates[SelectedTargetIndex].Get());
+
+		if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(TEXT("Action.Begin"), Player);
+		}
 		break;
 	}
 	}

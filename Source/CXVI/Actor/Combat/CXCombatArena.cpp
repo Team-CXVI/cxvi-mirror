@@ -147,7 +147,7 @@ void ACXCombatArena::ShowMenuCamera(ECommandMenuState MenuState, const ACXCombat
 	}
 }
 
-void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject)
+void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride)
 {
 	if (PresetId.IsNone() || !IsValid(MenuCameraData.Get()) ||
 		!IsValid(CameraSubject) || !IsValid(BattleCamera.Get()))
@@ -167,7 +167,11 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 	const FTransform CurrentTransform = CameraSubject->GetActorTransform();
 	FTransform CameraAnchor = CurrentTransform;
 
-	if (Preset->bUseOriginLocation)
+	if (AnchorLocationOverride.IsSet())
+	{
+		CameraAnchor.SetLocation(AnchorLocationOverride.GetValue());
+	}
+	else if (Preset->bUseOriginLocation)
 	{
 		const FTransform& Origin = CameraSubject->GetOriginTransform();
 		FVector HomeLocation = Origin.GetLocation();
@@ -208,12 +212,24 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 		return;
 	}
 
+	const FQuat TargetRotation = LookDirection.Rotation().Quaternion();
+
+	CameraBlendDuration = Preset->BlendDuration;
+
+	if (CameraBlendDuration <= 0.f)
+	{
+		bIsCameraBlending = false;
+		BattleCamera->SetWorldLocationAndRotation(TargetLocation, TargetRotation);
+		return;
+	}
+
 	// 이동 중 구도가 바뀌면 현재 카메라 위치와 회전에서 이어간다.
 	CameraBlendStartLocation = BattleCamera->GetComponentLocation();
 	CameraBlendStartRotation = BattleCamera->GetComponentQuat();
 	CameraBlendTargetLocation = TargetLocation;
-	CameraBlendTargetRotation = LookDirection.Rotation().Quaternion();
+	CameraBlendTargetRotation = TargetRotation;
 	CameraBlendElapsed = 0.f;
+	
 	bIsCameraBlending = true;
 	SetActorTickEnabled(true);
 }
@@ -227,10 +243,9 @@ void ACXCombatArena::Tick(float DeltaSeconds)
 		return;
 	}
 
-	constexpr float BlendDuration = 0.3f;
 	CameraBlendElapsed += DeltaSeconds;
 
-	const float Alpha = FMath::Clamp(CameraBlendElapsed / BlendDuration, 0.f, 1.f);
+	const float Alpha = FMath::Clamp(CameraBlendElapsed / CameraBlendDuration, 0.f, 1.f);
 	const float Blend = FMath::SmoothStep(0.f, 1.f, Alpha);
 
 

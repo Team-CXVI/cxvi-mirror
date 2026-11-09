@@ -45,7 +45,7 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	// Movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 720.0f, 0.0f);
-	GetCharacterMovement()->MaxWalkSpeed = 600.f;
+	GetCharacterMovement()->MaxWalkSpeed = 1200.f;
 	GetCharacterMovement()->MinAnalogWalkSpeed = 20.f;
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->bUseControllerDesiredRotation = true;
@@ -457,6 +457,8 @@ void ACXCombatCharacterBase::ReturnToOriginTransform()
 
 	// 위치는 Move To로 돌아오고 방향만 복원.
 	SetActorRotation(OriginTransform.GetRotation().Rotator());
+
+	bIsTurnPresentationActive = false;
 }
 
 void ACXCombatCharacterBase::CancelCombatAbility()
@@ -838,6 +840,7 @@ void ACXCombatCharacterBase::ProcessMessage(const ECXCombatPhase& CurPhase)
 void ACXCombatCharacterBase::BeginTurnPhase()
 {
 	bIsTurn = true;
+	bIsTurnPresentationActive = true;
 
 	UE_LOG(LogTemp, Display, TEXT("%s: 턴시작"), *GetName());
 

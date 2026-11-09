@@ -364,12 +364,13 @@ void UCXCombatManagerSubsystem::RequestMenuCamera(
 }
 
 void UCXCombatManagerSubsystem::RequestCameraPreset(
-	FName PresetId, const ACXCombatCharacterBase* CameraSubject) const
+	FName PresetId, const ACXCombatCharacterBase* CameraSubject,
+	TOptional<FVector> AnchorLocationOverride) const
 {
 	ACXCombatArena* Arena = CombatArena.Get();
 	if (CombatState == ECXCombatState::InBattle && IsValid(Arena))
 	{
-		Arena->ShowCameraPreset(PresetId, CameraSubject);
+		Arena->ShowCameraPreset(PresetId, CameraSubject, AnchorLocationOverride);
 	}
 }
 

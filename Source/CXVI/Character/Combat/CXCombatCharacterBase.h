@@ -63,6 +63,8 @@ public:
 	FORCEINLINE bool GetIsCharacterAlive() const { return bIsCharacterAlive; }
 	UFUNCTION(BlueprintCallable)
 	FORCEINLINE bool GetIsTurn() const { return bIsTurn; }
+	UFUNCTION(BlueprintCallable)
+	FORCEINLINE bool GetIsTurnPresentationActive() const { return bIsTurnPresentationActive; }
 	FORCEINLINE void SetOriginTransform(const FTransform& NewTransform) { OriginTransform = NewTransform; }
 	FORCEINLINE const FTransform& GetOriginTransform() const { return OriginTransform; }
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
@@ -234,6 +236,7 @@ protected:
 	// 방어 입력가능 시간
 	double NextDefenseAllowedTime = 0.f;
 
+	bool bIsTurnPresentationActive = false;
 
 
 protected:

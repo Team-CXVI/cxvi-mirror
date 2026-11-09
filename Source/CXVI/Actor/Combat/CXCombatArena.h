@@ -46,7 +46,7 @@ public:
 	FTransform GetEnemySlotFromIndex(int32 InIndex) const;
 
 	void ShowMenuCamera(ECommandMenuState MenuState, const ACXCombatCharacterBase* CameraSubject);
-	void ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject);
+	void ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride = {});
 
 protected:
 	virtual void Tick(float DeltaSeconds) override;
@@ -91,6 +91,7 @@ private:
 	FQuat CameraBlendStartRotation = FQuat::Identity;
 	FQuat CameraBlendTargetRotation = FQuat::Identity;
 	float CameraBlendElapsed = 0.f;
+	float CameraBlendDuration = 0.3f;
 
 	bool bIsCameraBlending = false;
 };

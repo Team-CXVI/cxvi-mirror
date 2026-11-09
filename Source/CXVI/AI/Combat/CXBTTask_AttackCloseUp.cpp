@@ -8,6 +8,7 @@
 
 #include "AIController.h"
 #include "BehaviorTree/BehaviorTreeComponent.h"
+#include "BehaviorTree/BlackboardComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXBTTask_AttackCloseUp)
 
@@ -30,7 +31,16 @@ EBTNodeResult::Type UCXBTTask_AttackCloseUp::ExecuteTask(UBehaviorTreeComponent&
 	if (const UCXCombatManagerSubsystem* Manager =
 		UCXCombatManagerSubsystem::TryGet(Character))
 	{
-		Manager->RequestCameraPreset(TEXT("Attack.CloseUp"), Character);
+		TOptional<FVector> AnchorLocationOverride;
+		const UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
+		const FName AttackLocationKey(TEXT("AttackLocation"));
+
+		if (bUseAttackLocation && Blackboard && Blackboard->IsVectorValueSet(AttackLocationKey))
+		{
+			AnchorLocationOverride = Blackboard->GetValueAsVector(AttackLocationKey);
+		}
+
+		Manager->RequestCameraPreset(TEXT("Attack.CloseUp"), Character, AnchorLocationOverride);
 	}
 
 	return EBTNodeResult::Succeeded;
