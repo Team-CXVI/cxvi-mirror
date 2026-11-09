@@ -244,6 +244,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 				FCXEnemySkillSpawnEntry& Skill = Entry.EnemySkills.AddDefaulted_GetRef();
 				Skill.AbilityClass = SkillRow->AbilityClass;
 				Skill.Weight = Choice.Weight;
+				Skill.DisplayName = SkillRow->DisplayName;
 			}
 
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
@@ -368,12 +369,13 @@ void UCXCombatManagerSubsystem::RequestMenuCamera(
 }
 
 void UCXCombatManagerSubsystem::RequestCameraPreset(
-	FName PresetId, const ACXCombatCharacterBase* CameraSubject) const
+	FName PresetId, const ACXCombatCharacterBase* CameraSubject,
+	TOptional<FVector> AnchorLocationOverride) const
 {
 	ACXCombatArena* Arena = CombatArena.Get();
 	if (CombatState == ECXCombatState::InBattle && IsValid(Arena))
 	{
-		Arena->ShowCameraPreset(PresetId, CameraSubject);
+		Arena->ShowCameraPreset(PresetId, CameraSubject, AnchorLocationOverride);
 	}
 }
 

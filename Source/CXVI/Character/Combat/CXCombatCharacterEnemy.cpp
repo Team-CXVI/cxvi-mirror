@@ -200,24 +200,25 @@ void ACXCombatCharacterEnemy::SelectTargetPhase()
 		if (TargetMode == ECXAttackTargetMode::AllOpponents)
 		{
 			SelectedCombatTargets = AliveTargets;
+			CurrentTargetPawn = SelectedCombatTargets[0];
 		}
 		else
 		{
 			const int32 TargetIndex =
 				FMath::RandRange(0, AliveTargets.Num() - 1);
 
-			SelectedCombatTargets.Add(AliveTargets[TargetIndex]);
+			// BT와 카메라가 사용할 대표 대상.
+			CurrentTargetPawn = AliveTargets[TargetIndex].Get();
+			SelectedCombatTargets.Add(AliveTargets[TargetIndex].Get());
+			
 		}
 
-		// BT와 카메라가 사용할 대표 대상.
-		CurrentTargetPawn = SelectedCombatTargets[0].Get();
 
 		if (const UCXCombatManagerSubsystem* CombatManager =
 			UCXCombatManagerSubsystem::TryGet(this))
 		{
-			CombatManager->RequestCameraPreset(
-				TEXT("Menu.Action"),
-				SelectedCombatTargets[0].Get());
+
+			CombatManager->RequestCameraPreset(TEXT("Attack.Return"));
 		}
 	}
 
@@ -251,6 +252,18 @@ const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() con
 	}
 
 	return ASC->FindAbilitySpecFromHandle(SelectedAttackHandle);
+}
+
+ECXActionType ACXCombatCharacterEnemy::GetSelectedActionType() const
+{
+	return SkillDisplayNames.Contains(SelectedAttackHandle) ? ECXActionType::Skill : ECXActionType::BasicAttack;
+}
+
+FText ACXCombatCharacterEnemy::GetSelectedActionName() const
+{
+	const FText* Name = SkillDisplayNames.Find(SelectedAttackHandle);
+
+	return Name ? *Name : FText::GetEmpty();
 }
 
 bool ACXCombatCharacterEnemy::ExecuteCombatAbility()
@@ -287,6 +300,7 @@ void ACXCombatCharacterEnemy::GrantInitialSkills()
 		if (Handle.IsValid())
 		{
 			SkillWeights.Add(Handle, Skill.Weight);
+			SkillDisplayNames.Add(Handle, Skill.DisplayName);
 		}
 	}
 }

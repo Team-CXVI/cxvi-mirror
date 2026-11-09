@@ -63,6 +63,8 @@ public:
 	FORCEINLINE bool GetIsCharacterAlive() const { return bIsCharacterAlive; }
 	UFUNCTION(BlueprintCallable)
 	FORCEINLINE bool GetIsTurn() const { return bIsTurn; }
+	UFUNCTION(BlueprintCallable)
+	FORCEINLINE bool GetIsTurnPresentationActive() const { return bIsTurnPresentationActive; }
 	FORCEINLINE void SetOriginTransform(const FTransform& NewTransform) { OriginTransform = NewTransform; }
 	FORCEINLINE const FTransform& GetOriginTransform() const { return OriginTransform; }
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
@@ -82,6 +84,7 @@ public:
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
 	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
+	FORCEINLINE TObjectPtr<class UAnimMontage> GetDashMontage() const { return DashMontage; }
 
 
 
@@ -133,6 +136,13 @@ protected:
 	}
 
 	bool TryStartCombatAbility(FGameplayAbilitySpecHandle Handle);
+
+	// 이번 행동의 종류 / 이름 (Message.Combat.ActionStarted용). 이름이 없는 행동이면 빈 FText
+	virtual ECXActionType GetSelectedActionType() const { return PendingAction.Type; }
+	virtual FText GetSelectedActionName() const { return FText::GetEmpty(); }
+
+	// 행동 시작을 다른 영역에 알림 (Message.Combat.ActionStarted)
+	void BroadcastActionStarted() const;
 
 	virtual bool ShouldApproachTarget() const;
 	
@@ -234,6 +244,7 @@ protected:
 	// 방어 입력가능 시간
 	double NextDefenseAllowedTime = 0.f;
 
+	bool bIsTurnPresentationActive = false;
 
 
 protected:
@@ -250,4 +261,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
 	TArray<TObjectPtr<USoundBase>> MoveStartSounds;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Montage|Dash")
+	TObjectPtr<class UAnimMontage> DashMontage;
 };

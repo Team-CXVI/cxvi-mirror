@@ -6,6 +6,7 @@
 
 #include "CoreMinimal.h"
 #include "CXVI/AI/Field/Interface/CXFieldEnemyAIInterface.h"
+#include "CXVI/Foundation/Scene/CXSceneSuspendable.h"
 
 #include "GameFramework/Character.h"
 #include "CXFieldEnemy.generated.h"
@@ -16,7 +17,7 @@ class USoundBase;
  * 
  */
 UCLASS()
-class CXVI_API ACXFieldEnemy : public ACharacter, public ICXFieldEnemyAIInterface
+class CXVI_API ACXFieldEnemy : public ACharacter, public ICXFieldEnemyAIInterface, public ICXSceneSuspendable
 {
 	GENERATED_BODY()
 
@@ -61,6 +62,12 @@ public:
 	void NotifyAttackHit();
 
 	bool CanBeAttacked() const { return !bPlayerCollisionIgnored; }
+
+	// 필드 씬 인터페이스 섹션.
+public:
+	void OnSceneSuspended_Implementation();
+
+	void OnSceneResumed_Implementation();
 
 protected:
 	virtual void BeginPlay() override;

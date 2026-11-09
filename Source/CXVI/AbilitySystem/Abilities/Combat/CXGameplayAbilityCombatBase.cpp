@@ -321,7 +321,9 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 	const bool bComboSectionSuccess = AbilityData->JustTimingType == ECXJustTimingType::ContinueAttack &&
 		SuccessfulComboSections.Contains(SourceASC->GetCurrentMontageSectionName());
 
-	const bool bCannotBeDodged = AbilityData->bJustTimingCannotBeDodged && (bJustTimingSuccess || bComboSectionSuccess);
+	const bool bCannotBeDodged = AbilityData->bAlwaysUndodgeable ||
+		(AbilityData->bJustTimingCannotBeDodged &&
+			(bJustTimingSuccess || bComboSectionSuccess));
 
 	// 효과 적용 중 다른 콜백이 발생할 수 있으므로 목록을 복사.
 	TArray<TWeakObjectPtr<ACXCombatCharacterBase>> Targets = Attacker->GetSelectedCombatTargets();

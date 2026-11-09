@@ -110,7 +110,7 @@ void UCXBTTask_ExecuteCombatAbility::HandleAbilityFinished(bool bWasCancelled)
 	// 여기서 즉시 FinishLatentTask를 호출하지 않음.
 	bAbilityFinished = true;
 
-	if (const ACXCombatCharacterPlayer* Player = Cast<ACXCombatCharacterPlayer>(CombatCharacter.Get());	IsValid(Player))
+	if (const ACXCombatCharacterPlayer* Player = Cast<ACXCombatCharacterPlayer>(CombatCharacter.Get());	IsValid(Player) && Player->GetIsTurn())
 	{
 		if (const UCXCombatManagerSubsystem* Manager =
 			UCXCombatManagerSubsystem::TryGet(CombatCharacter.Get()))

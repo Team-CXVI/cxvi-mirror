@@ -7,6 +7,7 @@
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "UI/CXUIManagerSubsystem.h"
+#include "UI/CXSystemMessageIds.h"
 #include "UI/CXButtonBase.h"
 #include "UI/CXUITypes.h"
 #include "Tags/CXGameplayTags.h"
@@ -76,6 +77,12 @@ void UCXFlagMenuWidget::HandleRestClicked()
 		{
 			UserData.SetMemberHealth(MemberIndex, MaxHealth);
 		}
+	}
+
+	// 회복 결과를 확인 버튼 하나짜리 팝업으로 알림 (메뉴는 닫지 않음)
+	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
+	{
+		UIManager->ShowConfirmPopup(CXSystemMessageIds::Flag_RestComplete);
 	}
 }
 

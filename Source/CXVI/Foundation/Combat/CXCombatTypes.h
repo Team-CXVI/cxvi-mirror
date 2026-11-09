@@ -44,6 +44,9 @@ struct FCXMenuCameraPreset
 
 	UPROPERTY(EditAnywhere, Category = "Camera")
 	bool bUseOriginLocation = false;
+
+	UPROPERTY(EditAnywhere, Category = "Camera", meta = (ClampMin = "0.0", Units = "s"))
+	float BlendDuration = 0.3f;
 };
 
 UENUM()
@@ -96,6 +99,10 @@ struct FCXEnemySkillSpawnEntry
 
 	UPROPERTY()
 	int32 Weight = 1;
+
+	// 스킬 행의 DisplayName. 행동 시작 메시지(Message.Combat.ActionStarted)에 사용
+	UPROPERTY()
+	FText DisplayName;
 };
 
 USTRUCT(BlueprintType)
