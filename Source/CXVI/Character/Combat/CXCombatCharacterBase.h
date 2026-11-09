@@ -134,6 +134,13 @@ protected:
 
 	bool TryStartCombatAbility(FGameplayAbilitySpecHandle Handle);
 
+	// 이번 행동의 종류 / 이름 (Message.Combat.ActionStarted용). 이름이 없는 행동이면 빈 FText
+	virtual ECXActionType GetSelectedActionType() const { return PendingAction.Type; }
+	virtual FText GetSelectedActionName() const { return FText::GetEmpty(); }
+
+	// 행동 시작을 다른 영역에 알림 (Message.Combat.ActionStarted)
+	void BroadcastActionStarted() const;
+
 	virtual bool ShouldApproachTarget() const;
 	
 

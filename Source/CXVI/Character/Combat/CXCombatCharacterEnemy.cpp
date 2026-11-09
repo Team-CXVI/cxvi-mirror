@@ -253,6 +253,18 @@ const FGameplayAbilitySpec* ACXCombatCharacterEnemy::GetSelectedAttackSpec() con
 	return ASC->FindAbilitySpecFromHandle(SelectedAttackHandle);
 }
 
+ECXActionType ACXCombatCharacterEnemy::GetSelectedActionType() const
+{
+	return SkillDisplayNames.Contains(SelectedAttackHandle) ? ECXActionType::Skill : ECXActionType::BasicAttack;
+}
+
+FText ACXCombatCharacterEnemy::GetSelectedActionName() const
+{
+	const FText* Name = SkillDisplayNames.Find(SelectedAttackHandle);
+
+	return Name ? *Name : FText::GetEmpty();
+}
+
 bool ACXCombatCharacterEnemy::ExecuteCombatAbility()
 {
 	return TryStartCombatAbility(SelectedAttackHandle);
@@ -287,6 +299,7 @@ void ACXCombatCharacterEnemy::GrantInitialSkills()
 		if (Handle.IsValid())
 		{
 			SkillWeights.Add(Handle, Skill.Weight);
+			SkillDisplayNames.Add(Handle, Skill.DisplayName);
 		}
 	}
 }

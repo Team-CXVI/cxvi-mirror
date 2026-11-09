@@ -293,3 +293,26 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	bool bParryAvailable = false;
 };
+
+/**
+ * Message.Combat.ActionStarted 채널 메시지 (전투 캐릭터 -> UI 등)
+ * - 보내는 곳 : ACXCombatCharacterBase::ActionPhase (행동 요청 성공 시점 = 접근 이동 전)
+ * - 행동 사실만 전달. 표시 여부와 문구는 받는 쪽에서 판단
+ */
+USTRUCT()
+struct CXVI_API FCXCombatActionStartedMessage
+{
+	GENERATED_BODY()
+
+public:
+	// 행동한 캐릭터
+	UPROPERTY()
+	TWeakObjectPtr<AActor> Character;
+
+	// 몬스터는 스킬 행으로 받은 어빌리티면 Skill, 아니면 BasicAttack
+	ECXActionType ActionType = ECXActionType::None;
+
+	// 스킬 행의 DisplayName (ST_Skill). 기본 공격 / 반격처럼 행이 없으면 비어 있음
+	UPROPERTY()
+	FText ActionName;
+};

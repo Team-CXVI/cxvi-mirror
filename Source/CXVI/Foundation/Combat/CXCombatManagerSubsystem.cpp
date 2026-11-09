@@ -244,6 +244,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 				FCXEnemySkillSpawnEntry& Skill = Entry.EnemySkills.AddDefaulted_GetRef();
 				Skill.AbilityClass = SkillRow->AbilityClass;
 				Skill.Weight = Choice.Weight;
+				Skill.DisplayName = SkillRow->DisplayName;
 			}
 
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
