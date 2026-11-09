@@ -217,8 +217,14 @@ void ACXCombatCharacterEnemy::SelectTargetPhase()
 		if (const UCXCombatManagerSubsystem* CombatManager =
 			UCXCombatManagerSubsystem::TryGet(this))
 		{
-
-			CombatManager->RequestCameraPreset(TEXT("Attack.Return"));
+			if (IsBoss())
+			{
+				CombatManager->RequestCameraPreset(TEXT("BossMonster.Attack"));
+			}
+			else
+			{
+				CombatManager->RequestCameraPreset(TEXT("Monster.Attack"));
+			}
 		}
 	}
 
