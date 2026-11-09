@@ -53,7 +53,10 @@ void UCXCombatVictoryWidget::SetResult(const FCXCombatResult& InResult)
 		const UCXCharacterDefinition* Definition = UserData->LoadCharacterDefinition(Member.CharacterId);
 
 		UCXCombatVictoryMemberWidget* MemberWidget = CreateWidget<UCXCombatVictoryMemberWidget>(this, MemberClass);
-		MemberWidget->SetMember(Definition ? Definition->Portrait : TSoftObjectPtr<UTexture2D>(), Member.NewLevel, Member.IsLeveledUp());
+		// 최대 HP를 알 수 없으면 0으로 표시
+		const float HealthPercent = Member.MaxHealth > 0.f ? Member.Health / Member.MaxHealth : 0.f;
+
+		MemberWidget->SetMember(Definition ? Definition->Portrait : TSoftObjectPtr<UTexture2D>(), Member.NewLevel, Member.IsLeveledUp(), HealthPercent);
 
 		MemberBox->AddChild(MemberWidget);
 	}

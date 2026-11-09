@@ -17,7 +17,7 @@ struct FCXCombatResult;
 /**
  * 전투 승리 화면 베이스 (WBP_CombatVictory의 부모)
  * - 전투 Scene이 전투 HUD를 닫고 UI.Layer.GameMenu에 Push
- * - Push할 때 SetResult로 전투 결과를 받아 획득 경험치(숫자)와 파티원별 결과(초상화, 현재 레벨, 레벨업 표시)를 채움
+ * - Push할 때 SetResult로 전투 결과를 받아 획득 경험치(숫자)와 파티원별 결과(초상화, 현재 레벨, 레벨업 표시, HP)를 채움
  * - 활성화되어 있는 동안 게임 일시정지
  * - FrameEnterAnim(프레임 + 전투 승리 문구)이 끝나면 ConfirmHint를 표시하고 확인 입력을 받음
  * - 확인 입력은 포커스 없이 UI 액션으로 처리 (ConfirmAction의 키는 IMC_UI에 매핑되어 있어야 함)

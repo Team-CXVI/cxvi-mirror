@@ -176,6 +176,14 @@ public:
 	// 경험치 반영 후 레벨
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int32 NewLevel = 1;
+
+	// 전투 HP와 레벨업 회복을 반영한 뒤의 현재 HP
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	float Health = 0.f;
+
+	// 경험치 반영 후 레벨 기준 최대 HP
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	float MaxHealth = 0.f;
 };
 
 // 전투 -> 필드 (PopScene Payload)

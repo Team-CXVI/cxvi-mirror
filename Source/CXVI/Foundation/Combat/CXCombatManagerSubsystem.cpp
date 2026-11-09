@@ -15,6 +15,8 @@
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "Foundation/UserData/CXEnemyDefinition.h"
 #include "Foundation/UserData/CXCharacterDefinition.h"
+#include "AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
+#include "AbilitySystemComponent.h"
 
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Foundation/Scene/CXSceneSubsystem.h"
@@ -279,6 +281,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	// 전환 설정에 따라 Push 안에서 OnEnter -> BeginBattle이 바로 호출될 수 있으므로 Push 전에 상태 변경
 	// Push 이후 OnEnter 전까지 들어오는 재요청도 이 상태로 거절
 	PendingVictoryExp = VictoryExp;
+	bPartyFromUserData = InPlayerClasses.IsEmpty();
 	CombatState = ECXCombatState::Entering;
 
 	// 전투원 클래스는 화면이 가려진 뒤(FadeOut 다음) 비동기로 로드 → 첫 전투 진입 시 필드 화면에서 멈추지 않음
@@ -301,6 +304,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 	if (!UCXSceneSubsystem::Get(this).PushScene(CombatScene, Context))
 	{
 		PendingVictoryExp = 0;
+		bPartyFromUserData = false;
 		CombatState = ECXCombatState::Idle;
 		return false;
 	}
@@ -414,6 +418,7 @@ void UCXCombatManagerSubsystem::EndBattle()
 	WeakCommandCharacter.Reset();
 
 	PendingVictoryExp = 0;
+	bPartyFromUserData = false;
 	CombatState = ECXCombatState::Idle;
 }
 
@@ -485,11 +490,19 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 
 	PendingVictoryExp = 0;
 
-	// 승리 경험치를 유저 데이터의 파티원 전원에게 반영 (레벨업 포함). 결과 화면보다 먼저 반영
-	// 반영 전후 레벨을 파티원별 결과로 함께 전달 (결과 화면의 레벨 / 레벨업 표시)
-	if (bInVictory)
+	UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this);
+	if (nullptr == UserData)
 	{
-		if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
+		UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 유저 데이터가 없어 HP / 경험치를 반영하지 못했습니다. EXP=%d"), Message.EarnedExp);
+	}
+	else
+	{
+		// 전투 결과(승리 / 전멸 / 도망)와 관계없이 전투 중 바뀐 HP를 먼저 반영. 경험치 레벨업 회복은 그 다음에 적용됨
+		ApplyPartyHealthToUserData(*UserData);
+
+		// 승리 경험치를 유저 데이터의 파티원 전원에게 반영 (레벨업 포함). 결과 화면보다 먼저 반영
+		// 반영 전후 레벨과 반영 후 HP를 파티원별 결과로 함께 전달 (결과 화면의 레벨 / 레벨업 / HP 표시)
+		if (bInVictory)
 		{
 			// AddMemberExp는 요소 값만 바꾸고 배열 크기는 바꾸지 않으므로 참조 유지
 			const TArray<FCXPartyMemberState>& Party = UserData->GetPartyMembers();
@@ -505,16 +518,62 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 				UserData->AddMemberExp(MemberIndex, Message.EarnedExp);
 
 				MemberResult.NewLevel = Party[MemberIndex].Level;
+				MemberResult.Health = Party[MemberIndex].CurrentHealth;
+				MemberResult.MaxHealth = UserData->GetMemberMaxHealth(MemberIndex);
 			}
-		}
-		else if (Message.EarnedExp > 0)
-		{
-			UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 유저 데이터가 없어 경험치를 반영하지 못했습니다. EXP=%d"), Message.EarnedExp);
 		}
 	}
 
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_End, Message);
 }
+
+void UCXCombatManagerSubsystem::ApplyPartyHealthToUserData(UCXUserDataSubsystem& InUserData) const
+{
+	if (!bPartyFromUserData)
+	{
+		return;
+	}
+
+	const ACXCombatArena* Arena = CombatArena.Get();
+	if (!IsValid(Arena))
+	{
+		UE_LOG(LogCXCombat, Warning, TEXT("[전투 결과] 아레나가 없어 HP를 반영하지 못했습니다."));
+		return;
+	}
+
+	// 아레나의 아군은 RequestStartBattle에서 만든 파티 순서(UserData 파티 인덱스)대로 스폰됨
+	const TArray<TObjectPtr<ACXCombatCharacterBase>>& Players = Arena->GetPlayers();
+	const int32 MemberCount = FMath::Min(Players.Num(), InUserData.GetPartyMembers().Num());
+
+	for (int32 MemberIndex = 0; MemberIndex < MemberCount; ++MemberIndex)
+	{
+		const ACXCombatCharacterBase* Player = Players[MemberIndex];
+		const UAbilitySystemComponent* PlayerASC = IsValid(Player) ? Player->GetAbilitySystemComponent() : nullptr;
+		if (nullptr == PlayerASC)
+		{
+			continue;
+		}
+
+		const float Health = PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute());
+		InUserData.SetMemberHealth(MemberIndex, Health);
+
+		UE_LOG(LogCXCombat, Display, TEXT("[전투 결과] HP 반영 슬롯=%d HP=%.1f"), MemberIndex, Health);
+	}
+}
+
+#if !UE_BUILD_SHIPPING
+void UCXCombatManagerSubsystem::DebugEndBattle(bool bInVictory)
+{
+	if (ECXCombatState::InBattle != CombatState)
+	{
+		UE_LOG(LogCXCombat, Warning, TEXT("DebugEndBattle 무시 : 전투 중이 아닙니다."));
+		return;
+	}
+
+	// 패배는 전멸로 처리. 경과 시간은 턴 매니저가 재지 않았으므로 0
+	HandleBattleEnded(bInVictory, !bInVictory, 0.0);
+}
+#endif
 
 void UCXCombatManagerSubsystem::HandlePlayerInputModeChanged(ECXCombatInputMode NewInputMode)
 {
