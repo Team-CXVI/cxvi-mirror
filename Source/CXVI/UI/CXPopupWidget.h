@@ -9,6 +9,7 @@
 
 class UCXButtonBase;
 class UCommonTextBlock;
+class UStringTable;
 class UWidgetAnimation;
 
 /**
@@ -20,12 +21,13 @@ class UWidgetAnimation;
  * - 활성화 시 PopupAnim을 재생, 닫을 때 역재생. 역재생이 끝나면 닫은 뒤 콜백 실행
  *   (콜백이 다음 팝업을 열 수 있으므로 닫기가 먼저)
  * - Stack / Queue가 위젯을 재사용하므로 콜백과 닫기 상태는 비활성화될 때 정리
+ * - 본문은 SystemMessageTable에서 본문 ID(CXSystemMessageIds)를 키로 찾아 표시. NAME_None이면 본문 없음
  */
 UCLASS(Abstract)
 class CXVI_API UCXPopupWidget : public UCXActivatableWidget
 {
 	GENERATED_BODY()
-	
+
 public:
 	UCXPopupWidget(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
@@ -47,6 +49,7 @@ protected:
 	virtual void OnAnimationFinished_Implementation(const UWidgetAnimation* InAnimation) override;
 
 private:
+	// 본문 ID로 SystemMessageTable에서 본문을 찾아 BodyTextBlock에 설정. 찾지 못하면 본문을 비움
 	void SetBodyTextById(FName InBodyTextId);
 
 	void HandleConfirmClicked();
@@ -71,6 +74,11 @@ protected:
 	UPROPERTY(Transient, meta = (BindWidgetAnim))
 	TObjectPtr<UWidgetAnimation> PopupAnim;
 
+	// 본문을 찾을 시스템 메시지 String Table (WBP Class Defaults에서 ST_UI_SystemMessage 지정)
+	// 하드 레퍼런스라 WBP_Popup과 함께 로드/쿠킹됨
+	UPROPERTY(EditDefaultsOnly, Category = "Popup")
+	TObjectPtr<UStringTable> SystemMessageTable;
+
 private:
 	FSimpleDelegate OnConfirmAction;
 
@@ -80,5 +88,5 @@ private:
 	FSimpleDelegate PendingAction;
 
 	bool bIsClosing = false;
-	
+
 };
