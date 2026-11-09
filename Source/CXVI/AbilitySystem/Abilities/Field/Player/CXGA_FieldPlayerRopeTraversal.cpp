@@ -18,6 +18,9 @@
 #include "TimerManager.h"
 #include "NiagaraComponent.h"
 #include "NiagaraFunctionLibrary.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGA_FieldPlayerRopeTraversal)
 
@@ -204,6 +207,7 @@ void UCXGA_FieldPlayerRopeTraversal::EndAbility(const FGameplayAbilitySpecHandle
 	// 중간에 취소돼도 이펙트가 남지 않고 FOV 원래대로.
 	DeactivateRopeFX(HandFXComp);
 	RestoreFOV();
+	StopRideSound();
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 
@@ -283,6 +287,30 @@ void UCXGA_FieldPlayerRopeTraversal::StartMoveToDestination()
 	PlayTraversalMontage(GetMontageSet().TraversalMontage, TEXT("RopeTraversalMonatage"));
 	TraversalMoveTask->ReadyForActivation();
 
+	// 로프 타는 동안 소리. 도착/종료 때 StopRideSound로 끔.
+	if (IsValid(RideSound))
+	{
+		RideAudioComp = UGameplayStatics::SpawnSoundAttached(RideSound, Player->GetRootComponent());
+
+		// 도착 전에 소리 파일이 먼저 끝나면 뚝 끊기므로, 끝나기 직전에 미리 페이드아웃.
+		const float SoundDuration = RideSound->GetDuration();
+		if (IsValid(RideAudioComp) && SoundDuration < INDEFINITELY_LOOPING_DURATION)
+		{
+			const float FadeTime = FMath::Min(0.45f, SoundDuration * 0.4f);
+			TWeakObjectPtr<UAudioComponent> WeakComp = RideAudioComp;
+			FTimerHandle FadeHandle;
+			Player->GetWorldTimerManager().SetTimer(FadeHandle, FTimerDelegate::CreateWeakLambda(this, [this, WeakComp, FadeTime]()
+			{
+				// 이미 StopRideSound로 끈 경우는 건너뜀.
+				if (WeakComp.IsValid() && RideAudioComp == WeakComp.Get())
+				{
+					WeakComp->FadeOut(FadeTime, 0.0f);
+					RideAudioComp = nullptr;
+				}
+			}), SoundDuration - FadeTime, false);
+		}
+	}
+
 	// 로프 타는 동안 FOV 넓힘.
 	TraversalCamera = Player->FindComponentByClass<UCameraComponent>();
 	if (TraversalCamera.IsValid())
@@ -319,9 +347,10 @@ void UCXGA_FieldPlayerRopeTraversal::OnDestinationFinished()
 
 	UE_LOG(LogTemp, Log, TEXT("[RopeAbility] 밧줄 반대쪽 끝 도착"));
 
-	// 3. 도착하면 손 이펙트 끄고 FOV 원래대로.
+	// 3. 도착하면 손 이펙트·로프 소리 끄고 FOV 원래대로.
 	DeactivateRopeFX(HandFXComp);
 	RestoreFOV();
+	StopRideSound();
 
 	StartMoveToExit();
 }
@@ -727,4 +756,14 @@ UAbilityTask_PlayMontageAndWait* UCXGA_FieldPlayerRopeTraversal::PlayTraversalMo
 	UAbilityTask_PlayMontageAndWait* Task = UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, TaskName, Montage, 1.0f, NAME_None, bStopWhenAbilityEnds);
 	Task->ReadyForActivation();
 	return Task;
+}
+
+void UCXGA_FieldPlayerRopeTraversal::StopRideSound()
+{
+	if (IsValid(RideAudioComp))
+	{
+		// 도착 후 착지 동작 동안 자연스럽게 잦아들도록 길게 페이드아웃.
+		RideAudioComp->FadeOut(0.45f, 0.0f);
+	}
+	RideAudioComp = nullptr;
 }

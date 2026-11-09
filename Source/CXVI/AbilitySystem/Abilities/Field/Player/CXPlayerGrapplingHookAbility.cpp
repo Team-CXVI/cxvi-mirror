@@ -25,6 +25,9 @@
 #include "NiagaraFunctionLibrary.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Components/AudioComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXPlayerGrapplingHookAbility)
 
@@ -269,6 +272,7 @@ void UCXPlayerGrapplingHookAbility::EndAbility(
 
     // 취소·타임아웃으로 끝나도 이펙트가 몸에 남지 않게 정리.
     DeactivateGrapplingFX(HandFXComp);
+    StopFlightSound();
 
     UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
 
@@ -342,6 +346,9 @@ void UCXPlayerGrapplingHookAbility::HandleGrapplingLanded(const FHitResult& Hit)
     {
         UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, LandDustFX, Hit.ImpactPoint);
     }
+
+    // 착지하면 비행 소리 끄기.
+    StopFlightSound();
 
     if (UWorld* World = GetWorld())
     {
@@ -462,6 +469,12 @@ void UCXPlayerGrapplingHookAbility::OnShowCableEvent(FGameplayEventData Payload)
 
     Character->ShowCable(GrapplingTarget.Get());
 
+    // 1. 케이블이 나갈 때 소리.
+    if (IsValid(CableSound))
+    {
+        UGameplayStatics::SpawnSoundAttached(CableSound, Character->GetMesh(), HandSocket);
+    }
+
     // 팔 뻗을 때 카메라 멀어짐.
     GrapplingCameraBoom = Character->FindComponentByClass<USpringArmComponent>();
     if (GrapplingCameraBoom.IsValid())
@@ -509,6 +522,30 @@ void UCXPlayerGrapplingHookAbility::OnStartMoveEvent(FGameplayEventData Payload)
 
     // 2. 날아가는 동안 몸 전체 이펙트, 손 이펙트는 끄기.
     DeactivateGrapplingFX(HandFXComp);
+
+    // 2. 날아가는 동안 소리. 착지/종료 때 StopFlightSound로 끔.
+    if (IsValid(FlightSound))
+    {
+        FlightAudioComp = UGameplayStatics::SpawnSoundAttached(FlightSound, Character->GetRootComponent());
+
+        // 착지 전에 소리 파일이 먼저 끝나면 뚝 끊기므로, 끝나기 직전에 미리 페이드아웃.
+        const float SoundDuration = FlightSound->GetDuration();
+        if (IsValid(FlightAudioComp) && SoundDuration < INDEFINITELY_LOOPING_DURATION)
+        {
+            const float FadeTime = FMath::Min(0.45f, SoundDuration * 0.4f);
+            TWeakObjectPtr<UAudioComponent> WeakComp = FlightAudioComp;
+            FTimerHandle FadeHandle;
+            Character->GetWorldTimerManager().SetTimer(FadeHandle, FTimerDelegate::CreateWeakLambda(this, [this, WeakComp, FadeTime]()
+            {
+                // 이미 StopFlightSound로 끈 경우는 건너뜀.
+                if (WeakComp.IsValid() && FlightAudioComp == WeakComp.Get())
+                {
+                    WeakComp->FadeOut(FadeTime, 0.0f);
+                    FlightAudioComp = nullptr;
+                }
+            }), SoundDuration - FadeTime, false);
+        }
+    }
 
     GrapplingCamera = Character->FindComponentByClass<UCameraComponent>();
     if (GrapplingCamera.IsValid())
@@ -835,4 +872,14 @@ void UCXPlayerGrapplingHookAbility::RestoreFlightRotation()
         Movement->bOrientRotationToMovement = bSavedOrientRotationToMovement;
         Movement->bUseControllerDesiredRotation = bSavedUseControllerDesiredRotation;
     }
+}
+
+void UCXPlayerGrapplingHookAbility::StopFlightSound()
+{
+    if (IsValid(FlightAudioComp))
+    {
+        // 착지 동작 동안 자연스럽게 잦아들도록 길게 페이드아웃.
+        FlightAudioComp->FadeOut(0.45f, 0.0f);
+    }
+    FlightAudioComp = nullptr;
 }
