@@ -59,11 +59,21 @@ ACXExpeditionFlag::ACXExpeditionFlag()
     RespawnPoint->SetChildActorClass(APlayerStart::StaticClass());
 }
 
-void ACXExpeditionFlag::OnConstruction(const FTransform& Transform)
-{
-    Super::OnConstruction(Transform);
+//void ACXExpeditionFlag::OnConstruction(const FTransform& Transform)
+//{
+//    Super::OnConstruction(Transform);
+//
+//    // 인스턴스마다 다른 EntryTag를 자식 PlayerStart에 반영
+//    if (APlayerStart* PlayerStart = Cast<APlayerStart>(RespawnPoint->GetChildActor()))
+//    {
+//        PlayerStart->PlayerStartTag = EntryTag;
+//    }
+//}
 
-    // 인스턴스마다 다른 EntryTag를 자식 PlayerStart에 반영
+void ACXExpeditionFlag::PostRegisterAllComponents()
+{
+    Super::PostRegisterAllComponents();
+
     if (APlayerStart* PlayerStart = Cast<APlayerStart>(RespawnPoint->GetChildActor()))
     {
         PlayerStart->PlayerStartTag = EntryTag;
