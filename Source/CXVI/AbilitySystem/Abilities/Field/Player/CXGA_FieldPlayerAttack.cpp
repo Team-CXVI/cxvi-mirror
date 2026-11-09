@@ -20,6 +20,7 @@
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "GameFramework/CharacterMovementComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGA_FieldPlayerAttack)
 
@@ -42,9 +43,9 @@ bool UCXGA_FieldPlayerAttack::CanActivateAbility(const FGameplayAbilitySpecHandl
 
 	UAbilitySystemComponent* ASC = ActorInfo->AbilitySystemComponent.Get();
 	ACXFieldPlayerCharacter* Player = Cast<ACXFieldPlayerCharacter>(ActorInfo->AvatarActor.Get());
+	UCharacterMovementComponent* PlayerMovement = Player->GetCharacterMovement();
 
-
-	return IsValid(ASC) && IsValid(Player);
+	return IsValid(ASC) && IsValid(Player) && IsValid(PlayerMovement) && !PlayerMovement->IsCrouching();
 }
 
 void UCXGA_FieldPlayerAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
