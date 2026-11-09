@@ -53,6 +53,7 @@ public:
 	virtual bool ExecuteCombatAbility();
 
 	void CompleteCombatBehavior();
+	void ReturnToOriginTransform();
 	void CancelCombatAbility();
 
 	UAbilitySystemComponent* GetAbilitySystemComponent() const override;
