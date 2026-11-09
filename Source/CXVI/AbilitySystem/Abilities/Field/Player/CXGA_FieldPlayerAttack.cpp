@@ -20,6 +20,8 @@
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
+#include "Kismet/GameplayStatics.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGA_FieldPlayerAttack)
@@ -165,7 +167,65 @@ void UCXGA_FieldPlayerAttack::OnAttackHitEvent(FGameplayEventData Payload)
 
 	UE_LOG(LogTemp, Log, TEXT("[FieldAttack] 명중 Enemy=%s Group=%s Spawn=%s"),*Enemy->GetName(),*Enemy->GetEncounterId().ToString(), *Enemy->GetSpawnId().ToString());
 
+	ACXFieldPlayerCharacter* PlayerCharacter = Cast<ACXFieldPlayerCharacter>(Player);
+	SuccessedAttackHit(PlayerCharacter,Enemy);
+
+}
+
+void UCXGA_FieldPlayerAttack::SetFieldEnemiesSuspended(UWorld* World, bool bSuspended) const
+{
+	for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+	{
+		if (bSuspended)
+		{
+			ICXSceneSuspendable::Execute_OnSceneSuspended(*It);
+		}
+		else
+		{
+			ICXSceneSuspendable::Execute_OnSceneResumed(*It);
+		}
+	}
+}
+
+bool UCXGA_FieldPlayerAttack::RequestPlayerAttackBattle(UWorld* World, ACXFieldEnemy* Enemy) const
+{
+	if (!IsValid(Enemy))
+	{
+		return false;
+	}
+
+	UCXCombatManagerSubsystem* Subsystem = UCXCombatManagerSubsystem::TryGet(World);
+	if (!Subsystem)
+	{
+		return false;
+	}
+
+	FCXCombatEnterParams Params;
+	Params.EncounterId = Enemy->GetEncounterId();
+	Params.bIsPlayerAttack = true;
+
+	UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
+
+	const bool bRequested = Subsystem->RequestStartBattle(Params);
+
+	if (UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>())
+	{
+		EnemySubsystem->SetSpawnedId(Enemy->GetSpawnId());
+	}
+
+	return bRequested;
+}
+
+void UCXGA_FieldPlayerAttack::SuccessedAttackHit(ACXFieldPlayerCharacter* Player,ACXFieldEnemy* Enemy)
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(Player) || !IsValid(Enemy) || !World)
+	{
+		return;
+	}
+
 	/*=================================플레이어 공격======================================*/
+	// 전투에 들어갈 수 있는 상태에서만 연출.
 	UCXSceneSubsystem* SceneSubsystem = World->GetSubsystem<UCXSceneSubsystem>();
 	if (!IsValid(SceneSubsystem) || SceneSubsystem->IsTransitioning())
 	{
@@ -179,34 +239,55 @@ void UCXGA_FieldPlayerAttack::OnAttackHitEvent(FGameplayEventData Payload)
 		return;
 	}
 
-	if (UCXCombatManagerSubsystem* Subsystem = UCXCombatManagerSubsystem::TryGet(GetWorld()))
+	const float Dilation = 0.1f;
+	const float RealDuration = 1.0f;
+	const float PullBack = 250.0f;
+	const float OrbitYaw = 45.0f;
+
+	// 연출과 씬 전환(에셋 로드)이 끝날 때까지 몬스터가 움직이거나 다시 전투를 걸지 않도록 전체 정지.
+	SetFieldEnemiesSuspended(World, true);
+
+	UGameplayStatics::SetGlobalTimeDilation(World,Dilation);
+
+	if (USpringArmComponent* Arm = Player->FindComponentByClass<USpringArmComponent>())
 	{
-		FCXCombatEnterParams Params;
-		Params.EncounterId = Enemy->GetEncounterId();
-		Params.bIsPlayerAttack = true;
+		Arm->bEnableCameraLag = true;
+		Arm->CameraLagSpeed = 3.0f / Dilation;  // 슬로우 중에도 체감 속도 유지.
+		Arm->TargetArmLength += PullBack;
 
-		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
+		// 회전도 부드럽게 따라가도록 회전 랙 사용 (슬로우 보정).
+		Arm->bEnableCameraRotationLag = true;
+		Arm->CameraRotationLagSpeed = 3.0f / Dilation;
+	}
 
-		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 필드 몬스터 전체를 먼저 정지.
-		for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+	// 위에서 볼 때 Yaw 감소 = 반시계 방향.
+	if (AController* Controller = Player->GetController())
+	{
+		FRotator Rot = Controller->GetControlRotation();
+		Rot.Yaw -= OrbitYaw;
+		Controller->SetControlRotation(Rot);
+	}
+
+	// 타이머도 슬로우 영향을 받으므로 실제 시간 × 배율로 건다.
+	// 어빌리티는 InstancedPerActor라 몽타주가 끝나 종료돼도 객체는 남아 있음.
+	TWeakObjectPtr<ACXFieldPlayerCharacter> WeakPlayer = Player;
+	TWeakObjectPtr<ACXFieldEnemy> WeakEnemy = Enemy;
+	FTimerHandle Handle;
+	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(
+		this, [this, World, WeakPlayer, WeakEnemy]()
 		{
-			ICXSceneSuspendable::Execute_OnSceneSuspended(*It);
-		}
+			UGameplayStatics::SetGlobalTimeDilation(World, 1.0f);
 
-		if (!Subsystem->RequestStartBattle(Params))
-		{
-			// 전투 진입이 거절되면 다시 움직이게 되돌림.
-			for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+			if (!RequestPlayerAttackBattle(World, WeakEnemy.Get()))
 			{
-				ICXSceneSuspendable::Execute_OnSceneResumed(*It);
+				// 전투 진입이 거절되면 원래 상태로 되돌림.
+				SetFieldEnemiesSuspended(World, false);
+				if (WeakPlayer.IsValid())
+				{
+					WeakPlayer->ResetCameraArm();
+				}
 			}
+			// 성공하면 카메라는 화면이 어두워진 뒤(OnSceneSuspended)에 되돌린다.
 		}
-	}
-
-	UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>();
-	if (!IsValid(EnemySubsystem))
-	{
-		return;
-	}
-	EnemySubsystem->SetSpawnedId(Enemy->GetSpawnId());
+	), RealDuration * Dilation, false);
 }
