@@ -20,6 +20,7 @@
 
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Foundation/Scene/CXSceneSubsystem.h"
+#include "Foundation/Scene/CXSceneDefinition.h"
 #include "Level/CXLevelTransitionSubsystem.h"
 #include "Level/CXLevelDefinition.h"
 #include "Tags/CXGameplayTags.h"
@@ -167,6 +168,9 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 
 	int32 VictoryExp = 0;
 
+	// 인카운터가 지정한 전투 Scene (없으면 아래에서 레벨 정의의 CombatScene 사용)
+	UCXSceneDefinition* EncounterCombatScene = nullptr;
+
 	// 적 생성
 	if (!InEnemyClasses.IsEmpty())
 	{
@@ -193,6 +197,8 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 
 			return false;
 		}
+
+		EncounterCombatScene = Encounter->CombatScene;
 
 		for (const FPrimaryAssetId& EnemyId : Encounter->Enemies)
 		{
@@ -272,10 +278,16 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		return false;
 	}
 
-	UCXSceneDefinition* CombatScene = LevelDefinition ? LevelDefinition->CombatScene.Get() : nullptr;
+	// 인카운터 지정 Scene 우선, 없으면 현재 레벨 정의의 CombatScene
+	UCXSceneDefinition* CombatScene = EncounterCombatScene;
 	if (nullptr == CombatScene)
 	{
-		UE_LOG(LogCXCombat, Warning, TEXT("전투 요청 거절 : 현재 레벨 정의에 CombatScene이 없습니다."));
+		CombatScene = LevelDefinition ? LevelDefinition->CombatScene.Get() : nullptr;
+	}
+
+	if (nullptr == CombatScene)
+	{
+		UE_LOG(LogCXCombat, Warning, TEXT("전투 요청 거절 : 인카운터와 현재 레벨 정의 모두 CombatScene이 없습니다. Encounter=%s"), *InEncounterId.ToString());
 		return false;
 	}
 
@@ -310,7 +322,8 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 		return false;
 	}
 
-	UE_LOG(LogCXCombat, Log, TEXT("전투 진입 요청 : %s / 플레이어 선공=%s"), *InEncounterId.ToString(), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
+	UE_LOG(LogCXCombat, Log, TEXT("전투 진입 요청 : %s / Scene=%s / 플레이어 선공=%s"),
+		*InEncounterId.ToString(), *GetNameSafe(CombatScene), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
 	return true;
 }
 
