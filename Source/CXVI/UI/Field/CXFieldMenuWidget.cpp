@@ -8,6 +8,7 @@
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "Level/CXLevelTransitionSubsystem.h"
 #include "UI/CXUIManagerSubsystem.h"
+#include "UI/CXSystemMessageIds.h"
 #include "Tags/CXGameplayTags.h"
 #include "UI/CXUITypes.h"
 
@@ -75,8 +76,7 @@ void UCXFieldMenuWidget::HandleTitleClicked()
 {
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
 	{
-		// TODO : 텍스트 데이터 테이블 작업 때 본문 ID 지정
-		UIManager->ShowConfirmCancelPopup(NAME_None, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmReturnToTitle));
+		UIManager->ShowConfirmCancelPopup(CXSystemMessageIds::Game_ReturnToTitleConfirm, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmReturnToTitle));
 	}
 }
 
@@ -84,8 +84,7 @@ void UCXFieldMenuWidget::HandleQuitClicked()
 {
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))
 	{
-		// TODO : 텍스트 데이터 테이블 작업 때 본문 ID 지정
-		UIManager->ShowConfirmCancelPopup(NAME_None, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmQuit));
+		UIManager->ShowConfirmCancelPopup(CXSystemMessageIds::Game_QuitConfirm, FSimpleDelegate::CreateUObject(this, &ThisClass::ConfirmQuit));
 	}
 }
 

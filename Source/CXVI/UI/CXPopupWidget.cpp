@@ -4,8 +4,12 @@
 #include "UI/CXPopupWidget.h"
 
 #include "UI/CXButtonBase.h"
+#include "UI/CXUIManagerSubsystem.h"
 
 #include <Animation/WidgetAnimation.h>
+#include <CommonTextBlock.h>
+#include <Internationalization/StringTable.h>
+#include <Internationalization/StringTableCore.h>
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXPopupWidget)
 
@@ -93,7 +97,29 @@ void UCXPopupWidget::OnAnimationFinished_Implementation(const UWidgetAnimation* 
 
 void UCXPopupWidget::SetBodyTextById(FName InBodyTextId)
 {
-	// TODO : 텍스트 데이터 테이블 작업 때 InBodyTextId로 본문을 찾아 BodyTextBlock에 설정
+	// 위젯이 재사용되므로 찾지 못한 경우에도 이전 본문이 남지 않게 먼저 비움
+	BodyTextBlock->SetText(FText::GetEmpty());
+
+	// 본문 없이 띄우는 팝업 (디버그 명령 등)
+	if (InBodyTextId.IsNone())
+	{
+		return;
+	}
+
+	if (nullptr == SystemMessageTable)
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[Popup] SystemMessageTable이 지정되지 않았습니다. (WBP_Popup Class Defaults 확인) 본문 ID=%s"), *InBodyTextId.ToString());
+		return;
+	}
+
+	const FString Key = InBodyTextId.ToString();
+	if (!SystemMessageTable->GetStringTable()->FindEntry(Key).IsValid())
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[Popup] 시스템 메시지 키를 찾지 못했습니다. 키=%s (%s 확인)"), *Key, *SystemMessageTable->GetName());
+		return;
+	}
+
+	BodyTextBlock->SetText(FText::FromStringTable(SystemMessageTable->GetStringTableId(), Key));
 }
 
 void UCXPopupWidget::HandleConfirmClicked()
