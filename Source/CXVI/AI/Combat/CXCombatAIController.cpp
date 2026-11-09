@@ -3,6 +3,8 @@
 
 #include "CXVI/AI/Combat/CXCombatAIController.h"
 
+#include "Character/Combat/CXCombatCharacterEnemy.h"
+
 #include "BehaviorTree/BehaviorTree.h"
 #include "BehaviorTree/BlackboardComponent.h"
 
@@ -35,14 +37,26 @@ bool ACXCombatAIController::RequestCombatAction(AActor* Target, const FVector& A
 		return false;
 	}
 
+	const APawn* ControlledPawn = GetPawn();
+	const bool bIsEnemy = Cast<ACXCombatCharacterEnemy>(ControlledPawn) != nullptr;
+
+
 	BB->SetValueAsObject(TEXT("TargetActor"), Target);
 	BB->SetValueAsVector(TEXT("AttackLocation"), AttackLocation);
 	BB->SetValueAsVector(TEXT("OriginLocation"), OriginLocation);
 	BB->SetValueAsBool(TEXT("ShouldApproach"), bShouldApproach);
 
 	BB->SetValueAsBool(TEXT("CanReturn"), false);
-	BB->SetValueAsBool(TEXT("HasAction"), true);
 
+	BB->SetValueAsBool(TEXT("IsEnemy"), bIsEnemy);
+
+	UE_LOG(LogTemp, Display, TEXT("[전투 AI] Pawn=%s Class=%s Cast=%d BB=%d"),
+		*GetNameSafe(ControlledPawn),
+		*GetNameSafe(ControlledPawn ? ControlledPawn->GetClass() : nullptr),
+		bIsEnemy,
+		BB->GetValueAsBool(TEXT("IsEnemy")));
+
+	BB->SetValueAsBool(TEXT("HasAction"), true);
 	return true;
 
 }

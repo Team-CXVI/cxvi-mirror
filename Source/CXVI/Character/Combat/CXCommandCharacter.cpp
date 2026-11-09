@@ -284,6 +284,11 @@ void ACXCommandCharacter::HandleInputConfirm()
 		}
 
 		Player->SubmitTarget(TargetCandidates[SelectedTargetIndex].Get());
+
+		if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(TEXT("Action.Begin"), Player);
+		}
 		break;
 	}
 	}
@@ -322,7 +327,10 @@ void ACXCommandCharacter::HandleInputCancel()
 
 void ACXCommandCharacter::HandleInputSlot1()
 {
-	if (CombatInputMode != ECXCombatInputMode::Command)
+	const ACXCombatCharacterPlayer* AimingPlayer = CommandCharacter.Get();
+
+	if (CombatInputMode != ECXCombatInputMode::Command ||
+		(IsValid(AimingPlayer) && AimingPlayer->GetIsAimMode()))
 	{
 		return;
 	}
@@ -356,7 +364,10 @@ void ACXCommandCharacter::HandleInputSlot1()
 
 void ACXCommandCharacter::HandleInputSlot2()
 {
-	if (CombatInputMode != ECXCombatInputMode::Command)
+	const ACXCombatCharacterPlayer* AimingPlayer = CommandCharacter.Get();
+
+	if (CombatInputMode != ECXCombatInputMode::Command ||
+		(IsValid(AimingPlayer) && AimingPlayer->GetIsAimMode()))
 	{
 		return;
 	}
@@ -390,7 +401,10 @@ void ACXCommandCharacter::HandleInputSlot2()
 
 void ACXCommandCharacter::HandleInputSlot3()
 {
-	if (CombatInputMode != ECXCombatInputMode::Command)
+	const ACXCombatCharacterPlayer* AimingPlayer = CommandCharacter.Get();
+
+	if (CombatInputMode != ECXCombatInputMode::Command ||
+		(IsValid(AimingPlayer) && AimingPlayer->GetIsAimMode()))
 	{
 		return;
 	}
@@ -536,14 +550,12 @@ void ACXCommandCharacter::HandleInputLook(const FInputActionValue& Value )
 
 void ACXCommandCharacter::HandleInputFlee()
 {
-	if (CombatInputMode != ECXCombatInputMode::Command
-		|| MenuState != ECommandMenuState::ActionMenu)
-	{
-		return;
-	}
-	
 	ACXCombatCharacterPlayer* CommandPlayer = CommandCharacter.Get();
-	if (!IsValid(CommandPlayer))
+
+	if (CombatInputMode != ECXCombatInputMode::Command ||
+		MenuState == ECommandMenuState::TargetSelect ||
+		!IsValid(CommandPlayer) ||
+		CommandPlayer->GetIsAimMode())
 	{
 		return;
 	}
@@ -553,19 +565,15 @@ void ACXCommandCharacter::HandleInputFlee()
 
 void ACXCommandCharacter::HandleInputSkipTurn()
 {
-	UE_LOG(LogTemp, Display, TEXT("스킵시도"));
+	ACXCombatCharacterPlayer* CommandPlayer = CommandCharacter.Get();
 
-	if (CombatInputMode != ECXCombatInputMode::Command
-		|| MenuState != ECommandMenuState::ActionMenu)
+	if (CombatInputMode != ECXCombatInputMode::Command ||
+		MenuState == ECommandMenuState::TargetSelect ||
+		!IsValid(CommandPlayer) ||
+		CommandPlayer->GetIsAimMode())
 	{
 		return;
 	}
-
-	ACXCombatCharacterPlayer* CommandPlayer = CommandCharacter.Get();
-	if (!IsValid(CommandPlayer))
-	{
-		return;
-	} 
 
 	CommandPlayer->SkipTurn();
 }

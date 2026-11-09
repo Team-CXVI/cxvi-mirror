@@ -147,10 +147,9 @@ void ACXCombatArena::ShowMenuCamera(ECommandMenuState MenuState, const ACXCombat
 	}
 }
 
-void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject)
+void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBase* CameraSubject, TOptional<FVector> AnchorLocationOverride)
 {
-	if (PresetId.IsNone() || !IsValid(MenuCameraData.Get()) ||
-		!IsValid(CameraSubject) || !IsValid(BattleCamera.Get()))
+	if (PresetId.IsNone() || !IsValid(MenuCameraData.Get()) || !IsValid(BattleCamera.Get()))
 	{
 		return;
 	}
@@ -164,10 +163,17 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 		return;
 	}
 
-	const FTransform CurrentTransform = CameraSubject->GetActorTransform();
+	const bool bHasCameraSubject = IsValid(CameraSubject);
+	const FTransform CurrentTransform = bHasCameraSubject
+		? CameraSubject->GetActorTransform()
+		: GetActorTransform();
 	FTransform CameraAnchor = CurrentTransform;
 
-	if (Preset->bUseOriginLocation)
+	if (AnchorLocationOverride.IsSet())
+	{
+		CameraAnchor.SetLocation(AnchorLocationOverride.GetValue());
+	}
+	else if (bHasCameraSubject && Preset->bUseOriginLocation)
 	{
 		const FTransform& Origin = CameraSubject->GetOriginTransform();
 		FVector HomeLocation = Origin.GetLocation();
@@ -180,12 +186,21 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 	}
 
 	const FVector SubjectLocation = CameraAnchor.GetLocation();
-	FVector FocusLocation = SubjectLocation;
+	FVector FocusLocation = GetActorLocation();
+
 
 	if (!Preset->FocusName.IsNone())
 	{
-		const USceneComponent* FocusComponent =
-			CameraSubject->FindComponentByTag<USceneComponent>(Preset->FocusName);
+		USceneComponent* FocusComponent;
+		if(bHasCameraSubject)
+		{ 
+			FocusComponent = CameraSubject->FindComponentByTag<USceneComponent>(Preset->FocusName);
+		}
+		else
+		{
+			FocusComponent = FindComponentByTag<USceneComponent>(Preset->FocusName);
+		}
+
 		if (!IsValid(FocusComponent))
 		{
 			UE_LOG(LogTemp, Warning, TEXT("[전투 카메라] %s에서 시선점 태그 '%s'를 찾지 못했습니다."),
@@ -197,9 +212,15 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 
 		FocusLocation = CameraAnchor.TransformPosition(LocalFocus);
 	}
+	
+
+	const FTransform CameraOffsetBasis = bHasCameraSubject
+		? CameraSubject->GetOriginTransform()
+		: GetActorTransform();
 
 	const FVector WorldOffset =
-		CameraSubject->GetOriginTransform().TransformVectorNoScale(Preset->CameraOffset);
+		CameraOffsetBasis.TransformVectorNoScale(Preset->CameraOffset);
+
 	const FVector TargetLocation = SubjectLocation + WorldOffset;
 	const FVector LookDirection = FocusLocation - TargetLocation;
 
@@ -208,12 +229,24 @@ void ACXCombatArena::ShowCameraPreset(FName PresetId, const ACXCombatCharacterBa
 		return;
 	}
 
+	const FQuat TargetRotation = LookDirection.Rotation().Quaternion();
+
+	CameraBlendDuration = Preset->BlendDuration;
+
+	if (CameraBlendDuration <= 0.f)
+	{
+		bIsCameraBlending = false;
+		BattleCamera->SetWorldLocationAndRotation(TargetLocation, TargetRotation);
+		return;
+	}
+
 	// 이동 중 구도가 바뀌면 현재 카메라 위치와 회전에서 이어간다.
 	CameraBlendStartLocation = BattleCamera->GetComponentLocation();
 	CameraBlendStartRotation = BattleCamera->GetComponentQuat();
 	CameraBlendTargetLocation = TargetLocation;
-	CameraBlendTargetRotation = LookDirection.Rotation().Quaternion();
+	CameraBlendTargetRotation = TargetRotation;
 	CameraBlendElapsed = 0.f;
+	
 	bIsCameraBlending = true;
 	SetActorTickEnabled(true);
 }
@@ -227,10 +260,9 @@ void ACXCombatArena::Tick(float DeltaSeconds)
 		return;
 	}
 
-	constexpr float BlendDuration = 0.3f;
 	CameraBlendElapsed += DeltaSeconds;
 
-	const float Alpha = FMath::Clamp(CameraBlendElapsed / BlendDuration, 0.f, 1.f);
+	const float Alpha = FMath::Clamp(CameraBlendElapsed / CameraBlendDuration, 0.f, 1.f);
 	const float Blend = FMath::SmoothStep(0.f, 1.f, Alpha);
 
 

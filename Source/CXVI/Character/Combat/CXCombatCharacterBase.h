@@ -63,6 +63,8 @@ public:
 	FORCEINLINE bool GetIsCharacterAlive() const { return bIsCharacterAlive; }
 	UFUNCTION(BlueprintCallable)
 	FORCEINLINE bool GetIsTurn() const { return bIsTurn; }
+	UFUNCTION(BlueprintCallable)
+	FORCEINLINE bool GetIsTurnPresentationActive() const { return bIsTurnPresentationActive; }
 	FORCEINLINE void SetOriginTransform(const FTransform& NewTransform) { OriginTransform = NewTransform; }
 	FORCEINLINE const FTransform& GetOriginTransform() const { return OriginTransform; }
 	FORCEINLINE bool GetDoingAction() const { return bDoingAction; }
@@ -82,6 +84,7 @@ public:
 	FORCEINLINE void SetCounterAttackPending(bool NewValue) { bCounterAttackPending = NewValue; }
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
 	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
+	FORCEINLINE TObjectPtr<class UAnimMontage> GetDashMontage() const { return DashMontage; }
 
 
 
@@ -241,6 +244,7 @@ protected:
 	// 방어 입력가능 시간
 	double NextDefenseAllowedTime = 0.f;
 
+	bool bIsTurnPresentationActive = false;
 
 
 protected:
@@ -257,4 +261,7 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
 	TArray<TObjectPtr<USoundBase>> MoveStartSounds;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Montage|Dash")
+	TObjectPtr<class UAnimMontage> DashMontage;
 };
