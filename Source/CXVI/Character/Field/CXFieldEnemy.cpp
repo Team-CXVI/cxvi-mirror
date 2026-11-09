@@ -12,6 +12,7 @@
 
 #include "BehaviorTree/BlackboardComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Animation/AnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "AIController.h"
@@ -254,13 +255,19 @@ void ACXFieldEnemy::NotifyAttackHit()
 		Params.bIsPlayerAttack = false;
 		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
 		
-		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 먼저 정지.
-		ICXSceneSuspendable::Execute_OnSceneSuspended(this);
+		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 필드 몬스터 전체를 먼저 정지.
+		for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+		{
+			ICXSceneSuspendable::Execute_OnSceneSuspended(*It);
+		}
 
 		if (!Subsystem->RequestStartBattle(Params))
 		{
 			// 전투 진입이 거절되면 다시 움직이게 되돌림.
-			ICXSceneSuspendable::Execute_OnSceneResumed(this);
+			for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+			{
+				ICXSceneSuspendable::Execute_OnSceneResumed(*It);
+			}
 		}
 	}
 
@@ -274,6 +281,9 @@ void ACXFieldEnemy::NotifyAttackHit()
 
 void ACXFieldEnemy::OnSceneSuspended_Implementation()
 {
+	// 씬이 멈춰도 월드 타이머는 돌아가므로, 예약된 ResumeAI가 전투 중에 AI를 깨우지 않게 취소.
+	GetWorldTimerManager().ClearTimer(AIPauseTimerHandle);
+
 	ACXFieldAIController* AIController = Cast<ACXFieldAIController>(GetController());
 	if (!IsValid(AIController))
 	{
@@ -286,13 +296,8 @@ void ACXFieldEnemy::OnSceneSuspended_Implementation()
 
 void ACXFieldEnemy::OnSceneResumed_Implementation()
 {
-	ACXFieldAIController* AIController = Cast<ACXFieldAIController>(GetController());
-	if (!IsValid(AIController))
-	{
-		return;
-	}
-
-	AIController->RunAI();
+	// 전투에서 돌아오면(도망 등) 바로 감지하지 않고 3초 뒤 ResumeAI에서 다시 시작.
+	PauseAIForSeconds(3.0f);
 }
 
 void ACXFieldEnemy::BeginPlay()

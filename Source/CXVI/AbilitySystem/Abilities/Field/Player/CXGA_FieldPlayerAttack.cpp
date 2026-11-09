@@ -15,6 +15,7 @@
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "DrawDebugHelpers.h"
 #include "AbilitySystemComponent.h"
 #include "Animation/AnimMontage.h"
@@ -185,17 +186,19 @@ void UCXGA_FieldPlayerAttack::OnAttackHitEvent(FGameplayEventData Payload)
 
 		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
 
-		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 먼저 정지.
-		const bool bSuspendable = Enemy->Implements<UCXSceneSuspendable>();
-		if (bSuspendable)
+		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 필드 몬스터 전체를 먼저 정지.
+		for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
 		{
-			ICXSceneSuspendable::Execute_OnSceneSuspended(Enemy);
+			ICXSceneSuspendable::Execute_OnSceneSuspended(*It);
 		}
 
-		if (!Subsystem->RequestStartBattle(Params) && bSuspendable)
+		if (!Subsystem->RequestStartBattle(Params))
 		{
 			// 전투 진입이 거절되면 다시 움직이게 되돌림.
-			ICXSceneSuspendable::Execute_OnSceneResumed(Enemy);
+			for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+			{
+				ICXSceneSuspendable::Execute_OnSceneResumed(*It);
+			}
 		}
 	}
 
