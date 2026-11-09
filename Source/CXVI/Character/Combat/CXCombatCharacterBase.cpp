@@ -936,8 +936,20 @@ bool ACXCombatCharacterBase::ActionPhase()
 		return false;
 	}
 
+	// 접근 이동 전에 알림. 반격도 이 경로로 들어옴 (ActionType = CounterAttack)
+	BroadcastActionStarted();
 
 	return true;
+}
+
+void ACXCombatCharacterBase::BroadcastActionStarted() const
+{
+	FCXCombatActionStartedMessage Message;
+	Message.Character = const_cast<ACXCombatCharacterBase*>(this);
+	Message.ActionType = GetSelectedActionType();
+	Message.ActionName = GetSelectedActionName();
+
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_ActionStarted, Message);
 }
 
 void ACXCombatCharacterBase::ReturnPhase()

@@ -38,6 +38,10 @@ protected:
 
 	virtual const FGameplayAbilitySpec* GetSelectedAttackSpec() const override;
 
+	// 스킬 행으로 받은 어빌리티면 Skill, 아니면(기본 공격 태그로 고른 경우) BasicAttack
+	virtual ECXActionType GetSelectedActionType() const override;
+	virtual FText GetSelectedActionName() const override;
+
 	virtual bool ExecuteCombatAbility() override;
 
 private:
@@ -70,6 +74,9 @@ private:
 
 	TArray<FCXEnemySkillSpawnEntry> InitialSkills;
 	TMap<FGameplayAbilitySpecHandle, int32> SkillWeights;
+
+	// 스킬 행의 DisplayName (GrantInitialSkills에서 채움)
+	TMap<FGameplayAbilitySpecHandle, FText> SkillDisplayNames;
 
 	
 };
