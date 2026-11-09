@@ -16,6 +16,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCanStartReturnPhase, bool);
 
 struct FGameplayAbilitySpec;
 struct FCXDamageAppliedData;
+class USoundBase;
 
 UCLASS()
 class CXVI_API ACXCombatCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICXCombatMessageInterface
@@ -52,6 +53,7 @@ public:
 	virtual bool ExecuteCombatAbility();
 
 	void CompleteCombatBehavior();
+	void ReturnToOriginTransform();
 	void CancelCombatAbility();
 
 	UAbilitySystemComponent* GetAbilitySystemComponent() const override;
@@ -245,4 +247,7 @@ protected:
 
 	UPROPERTY(VisibleDefaultsOnly, BlueprintReadWrite, Category = "Id")
 	FPrimaryAssetId CharacterId;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
+	TArray<TObjectPtr<USoundBase>> MoveStartSounds;
 };
