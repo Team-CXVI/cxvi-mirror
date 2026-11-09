@@ -107,6 +107,9 @@ protected:
 	TObjectPtr<class USceneComponent> ActionFocusPoint;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
+	TObjectPtr<class USceneComponent> SkillFocusPoint;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
 	TObjectPtr<class USceneComponent> ItemFocusPoint;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera")
