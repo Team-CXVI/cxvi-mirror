@@ -253,7 +253,15 @@ void ACXFieldEnemy::NotifyAttackHit()
 		Params.EncounterId = GetEncounterId();
 		Params.bIsPlayerAttack = false;
 		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
-		Subsystem->RequestStartBattle(Params);
+		
+		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 먼저 정지.
+		ICXSceneSuspendable::Execute_OnSceneSuspended(this);
+
+		if (!Subsystem->RequestStartBattle(Params))
+		{
+			// 전투 진입이 거절되면 다시 움직이게 되돌림.
+			ICXSceneSuspendable::Execute_OnSceneResumed(this);
+		}
 	}
 
 	UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>();
@@ -262,6 +270,29 @@ void ACXFieldEnemy::NotifyAttackHit()
 		return;
 	}
 	EnemySubsystem->SetSpawnedId(GetSpawnId());
+}
+
+void ACXFieldEnemy::OnSceneSuspended_Implementation()
+{
+	ACXFieldAIController* AIController = Cast<ACXFieldAIController>(GetController());
+	if (!IsValid(AIController))
+	{
+		return;
+	}
+
+	AIController->StopAI();
+	AIController->StopMovement();
+}
+
+void ACXFieldEnemy::OnSceneResumed_Implementation()
+{
+	ACXFieldAIController* AIController = Cast<ACXFieldAIController>(GetController());
+	if (!IsValid(AIController))
+	{
+		return;
+	}
+
+	AIController->RunAI();
 }
 
 void ACXFieldEnemy::BeginPlay()

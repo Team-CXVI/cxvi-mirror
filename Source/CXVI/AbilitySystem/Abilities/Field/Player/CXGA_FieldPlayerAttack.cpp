@@ -10,6 +10,7 @@
 #include "CXVI/Foundation/Scene/Scenes/CXFieldScene.h"
 #include "CXVI/Foundation/Scene/CXSceneSubsystem.h"
 #include "CXVI/Foundation/Field/FieldEnemySpawning/CXFieldEnemySubsystem.h"
+#include "CXVI/Foundation/Scene/CXSceneSuspendable.h"
 
 #include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
@@ -184,7 +185,18 @@ void UCXGA_FieldPlayerAttack::OnAttackHitEvent(FGameplayEventData Payload)
 
 		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
 
-		Subsystem->RequestStartBattle(Params);
+		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 먼저 정지.
+		const bool bSuspendable = Enemy->Implements<UCXSceneSuspendable>();
+		if (bSuspendable)
+		{
+			ICXSceneSuspendable::Execute_OnSceneSuspended(Enemy);
+		}
+
+		if (!Subsystem->RequestStartBattle(Params) && bSuspendable)
+		{
+			// 전투 진입이 거절되면 다시 움직이게 되돌림.
+			ICXSceneSuspendable::Execute_OnSceneResumed(Enemy);
+		}
 	}
 
 	UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>();
