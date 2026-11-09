@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UObject/PrimaryAssetId.h"
 
 #include "CXCombatTypes.generated.h"
 
@@ -153,6 +154,38 @@ public:
 	TArray<FCXCombatSpawnEntry> EnemySpawns;
 };
 
+// 전투 승리 결과의 파티원 한 명분 (UserData 파티 순서)
+// - 경험치를 반영하는 전투 매니저가 반영 전후 레벨을 기록
+USTRUCT(BlueprintType)
+struct CXVI_API FCXCombatMemberResult
+{
+	GENERATED_BODY()
+
+public:
+	bool IsLeveledUp() const { return NewLevel > OldLevel; }
+
+public:
+	// 캐릭터 정의 ID (UCXCharacterDefinition의 Asset Id)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	FPrimaryAssetId CharacterId;
+
+	// 경험치 반영 전 레벨
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	int32 OldLevel = 1;
+
+	// 경험치 반영 후 레벨
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	int32 NewLevel = 1;
+
+	// 전투 HP와 레벨업 회복을 반영한 뒤의 현재 HP
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	float Health = 0.f;
+
+	// 경험치 반영 후 레벨 기준 최대 HP
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	float MaxHealth = 0.f;
+};
+
 // 전투 -> 필드 (PopScene Payload)
 // TODO : 결과 내용이 정해지면 수정
 USTRUCT(BlueprintType)
@@ -166,6 +199,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int32 EarnedExp = 0;
+
+	// 승리 시 파티원별 결과. 승리가 아니면 비어 있음
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	TArray<FCXCombatMemberResult> MemberResults;
 };
 
 // 전투 Scene -> 전투 매니저 (전투 Scene에서 준비가 끝난 요소)

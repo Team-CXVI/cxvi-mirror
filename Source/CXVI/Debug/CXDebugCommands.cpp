@@ -220,7 +220,7 @@ namespace CXCombatDebug
 	// CXVI.Combat.End [win|lose]
 	static FAutoConsoleCommandWithWorldAndArgs CombatEndCommand(
 		TEXT("CXVI.Combat.End"),
-		TEXT("전투 종료 메시지를 보내 결과와 함께 필드로 돌아갑니다. 사용법: CXVI.Combat.End [win|lose] (기본 win)"),
+		TEXT("전투를 바로 끝냅니다(HP / 경험치 반영 후 결과 화면). 사용법: CXVI.Combat.End [win|lose] (기본 win)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& InArgs, UWorld* InWorld)
 			{
 				UCXSceneSubsystem* Subsystem = CXSceneDebug::GetSubsystem(InWorld);
@@ -236,12 +236,16 @@ namespace CXCombatDebug
 					return;
 				}
 
-				// 실제 전투 종료와 같은 경로(메시지 -> CombatScene -> Pop -> 정리)로 진행
-				FCXCombatEndMessage Message;
-				Message.bVictory = !(InArgs.IsValidIndex(0) && InArgs[0].Equals(TEXT("lose"), ESearchCase::IgnoreCase));
-				Message.bPartyWiped = !Message.bVictory;
+				UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(InWorld);
+				if (!CombatManager)
+				{
+					UE_LOG(LogCXCombat, Warning, TEXT("CXVI.Combat.End 무시: 전투 매니저가 없습니다."));
+					return;
+				}
 
-				UCXGameplayMessageSubsystem::Get(InWorld).BroadcastMessage(CXVIGameplayTags::Message_Combat_End, Message);
+				// 실제 전투 종료와 같은 경로(매니저 HP / 경험치 반영 -> 메시지 -> CombatScene -> Pop -> 정리)로 진행
+				const bool bVictory = !(InArgs.IsValidIndex(0) && InArgs[0].Equals(TEXT("lose"), ESearchCase::IgnoreCase));
+				CombatManager->DebugEndBattle(bVictory);
 			}));
 }
 

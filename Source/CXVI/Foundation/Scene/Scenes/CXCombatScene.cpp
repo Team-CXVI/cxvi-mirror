@@ -180,6 +180,7 @@ void UCXCombatScene::HandleCombatEnded(const FGameplayTag& InChannel, const FCXC
 	FCXCombatResult Result;
 	Result.bVictory = InMessage.bVictory;
 	Result.EarnedExp = InMessage.EarnedExp;
+	Result.MemberResults = InMessage.MemberResults;
 
 	UE_LOG(LogCXScene, Display, TEXT("[전투 결과] 승리=%d 전멸=%d 획득 EXP=%d"),
 		Result.bVictory, InMessage.bPartyWiped, Result.EarnedExp);
@@ -226,6 +227,7 @@ bool UCXCombatScene::ShowVictoryScreen(const FCXCombatResult& InResult)
 	ResultWidget = UIManager->PushWidgetToLayer<UCXCombatVictoryWidget>(CXVIGameplayTags::UI_Layer_GameMenu, WidgetClass,
 		[this](UCXCombatVictoryWidget& InWidget)
 		{
+			InWidget.SetResult(PendingResult);
 			InWidget.SetOnConfirmed(FSimpleDelegate::CreateUObject(this, &ThisClass::HandleVictoryConfirmed));
 		});
 
