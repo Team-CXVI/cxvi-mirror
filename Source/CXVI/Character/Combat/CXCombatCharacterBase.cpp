@@ -650,7 +650,7 @@ bool ACXCombatCharacterBase::ParryAbility()
 		bDoingAction = true;
 
 		const double PreviousParryAllowedTime = NextDefenseAllowedTime;
-		const double CooldownSeconds = bIncomingAttackInProgress ? 2.0 : 1.0;
+		constexpr double CooldownSeconds = 1.0;
 		NextDefenseAllowedTime = Now + CooldownSeconds;
 
 		if (!ASC->TryActivateAbility(Handle))
