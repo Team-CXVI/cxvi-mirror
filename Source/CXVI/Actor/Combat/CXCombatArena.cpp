@@ -320,8 +320,11 @@ bool ACXCombatArena::SpawnParty(const TArray<FCXCombatSpawnEntry>& InEntries, bo
 			}
 
 			SpawnParams.CustomPreSpawnInitialization =
-				[bInPlayerParty, EnemySkills = Entry.EnemySkills, Stats = Entry.InitialAttributes, SkillPrefix = Entry.SkillRowPrefix, bIsBoss = Entry.bIsBoss, DisplayName = Entry.DisplayName](AActor* Actor)
+				[bInPlayerParty, EnemySkills = Entry.EnemySkills, Stats = Entry.InitialAttributes, SkillPrefix = Entry.SkillRowPrefix, bIsBoss = Entry.bIsBoss, DisplayName = Entry.DisplayName, Portrait = Entry.Portrait](AActor* Actor)
 				{
+					// 양 팀 공통. UI 초상화 (턴 순서 / 파티 패널)
+					CastChecked<ACXCombatCharacterBase>(Actor)->SetPortrait(Portrait);
+
 					if (bInPlayerParty)
 					{
 						auto* Player = CastChecked<ACXCombatCharacterPlayer>(Actor);

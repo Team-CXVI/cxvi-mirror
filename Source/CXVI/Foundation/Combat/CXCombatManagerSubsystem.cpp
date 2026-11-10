@@ -156,7 +156,8 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.InitialAttributes.MaxHealth = MaxHealth;
 			Entry.InitialAttributes.CurrentHealth = Member.CurrentHealth;
 			Entry.SkillRowPrefix = Definition->SkillRowPrefix;
-			
+			Entry.Portrait = Definition->Portrait;
+
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
 
 			Stats.CombatSpeed = GameplayData.EvaluateCharacterStat(Definition->StatRowPrefix, "CombatSpeed", Member.Level);
@@ -238,6 +239,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.CharacterClass = Definition->CombatCharacterClass;
 			Entry.bIsBoss = Definition->bIsBoss;
 			Entry.DisplayName = Definition->DisplayName;
+			Entry.Portrait = Definition->Portrait;
 
 			// 몬스터가 사용할 스킬을 같이 넘겨줌
 			for (const FCXEnemySkillChoice& Choice : Definition->Skills)
