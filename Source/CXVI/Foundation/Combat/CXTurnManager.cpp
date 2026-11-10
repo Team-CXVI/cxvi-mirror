@@ -504,6 +504,8 @@ bool UCXTurnManager::ProcessTurnResponse(const FCXCombatMessageData& Response, F
 			return false;
 		}
 
+		OnAllCombatActionsEnded.Broadcast(CurrentTurnPlayer.Get());
+
 		// 공격받는 상태 초기화
 		ResetDefenseTargets();
 
@@ -772,6 +774,7 @@ bool UCXTurnManager::CheckAllActionEnded()
 			return false;
 		}
 	}
+
 
 	// 여기 까지왔으면 모든 행동하는 사람이 없다
 	return true;

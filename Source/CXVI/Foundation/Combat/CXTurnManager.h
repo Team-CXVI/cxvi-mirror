@@ -13,6 +13,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerInputEnabledChanged, ECXCombatInput
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FCXOnBattleEnded, bool /*bVictory*/, bool /*bPartyWiped*/, double /*ElapsedSeconds*/);
 DECLARE_MULTICAST_DELEGATE(FCXOnUpcomingTurnsChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FCXOnReactionAvailabilityChanged, bool /*bDodgeAvailable*/, bool /*bParryAvailable*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnAllCombatActionsEnded, ACXCombatCharacterBase*);
 
 class ACXCombatCharacterBase;
 struct FOnAttributeChangeData;
@@ -65,6 +66,8 @@ public:
 	FOnPlayerInputEnabledChanged OnPlayerInputEnabledChanged;
 
 	FCXOnBattleEnded OnBattleEnded;
+
+	FCXOnAllCombatActionsEnded OnAllCombatActionsEnded;
 
 	// 예측 턴 목록을 다시 계산했을 때 호출
 	FCXOnUpcomingTurnsChanged OnUpcomingTurnsChanged;

@@ -118,6 +118,7 @@ void ACXCombatCharacterBase::PostInitializeComponents()
 
 	CharacterAttributeSet->OnOutOfHealth.AddUniqueDynamic(this, &ACXCombatCharacterBase::OnOutOfHealthCpp);
 
+
 	CharacterAttributeSet->OnDamageApplied.AddUObject(this, &ACXCombatCharacterBase::HandleDamageApplied);
 	CharacterAttributeSet->OnParrySucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleParrySucceeded);
 	CharacterAttributeSet->OnDodgeSucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleDodgeSucceeded);
@@ -714,6 +715,14 @@ bool ACXCombatCharacterBase::CounterAbility()
 		ExecutingCombatAbility = Handle;
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
+
+
+		if (const UCXCombatManagerSubsystem* CombatManager =
+			UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(TEXT("Counter.Action"), this);
+		}
+
 
 		if (!ASC->TryActivateAbility(Handle))
 		{

@@ -84,6 +84,7 @@ void UCXCombatManagerSubsystem::PostInitialize()
 	TurnManager->OnPlayerInputEnabledChanged.AddUObject(this, &ThisClass::HandlePlayerInputModeChanged);
 	TurnManager->OnUpcomingTurnsChanged.AddUObject(this, &ThisClass::HandleUpcomingTurnsChanged);
 	TurnManager->OnReactionAvailabilityChanged.AddUObject(this, &ThisClass::HandleReactionAvailabilityChanged);
+	TurnManager->OnAllCombatActionsEnded.AddUObject(this, &ThisClass::HandleAllCombatActionsEnded);
 }
 
 bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& InEnterCombatParams, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InPlayerClasses, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InEnemyClasses)
@@ -540,7 +541,7 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 				UserData->AddMemberExp(MemberIndex, Message.EarnedExp);
 
 				MemberResult.NewLevel = Party[MemberIndex].Level;
-				MemberResult.Health = Party[MemberIndex].CurrentHealth;
+				MemberResult.Health = Party[MemberIndex].CurrentHealth <= 0.f ? 1.f : Party[MemberIndex].CurrentHealth;
 				MemberResult.MaxHealth = UserData->GetMemberMaxHealth(MemberIndex);
 			}
 		}
@@ -576,7 +577,9 @@ void UCXCombatManagerSubsystem::ApplyPartyHealthToUserData(UCXUserDataSubsystem&
 			continue;
 		}
 
-		const float Health = PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute());
+		const float Health = PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute()) <= 0.f ? 1.f :
+			PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute());
+
 		InUserData.SetMemberHealth(MemberIndex, Health);
 
 		UE_LOG(LogCXCombat, Display, TEXT("[전투 결과] HP 반영 슬롯=%d HP=%.1f"), MemberIndex, Health);
@@ -621,4 +624,23 @@ void UCXCombatManagerSubsystem::HandleReactionAvailabilityChanged(bool bInDodgeA
 	Message.bParryAvailable = bInParryAvailable;
 
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_ReactionAvailabilityChanged, Message);
+}
+
+void UCXCombatManagerSubsystem::HandleAllCombatActionsEnded(ACXCombatCharacterBase* TurnCharacter)
+{
+	const ACXCombatArena* Arena = GetCombatArena();
+
+	const ACXCombatCharacterEnemy* TurnEnemy =
+		Cast<ACXCombatCharacterEnemy>(TurnCharacter);
+	if (!IsValid(TurnEnemy))
+	{
+		return;
+	}
+
+	const FName EnemyAttackPreset = TurnEnemy->IsBoss()
+		? FName(TEXT("BossMonster.Attack"))
+		: FName(TEXT("Monster.Attack"));
+
+	// 기존 적 공격 요청과 동일하게 아레나를 기준으로 구도를 잡는다.
+	RequestCameraPreset(EnemyAttackPreset);
 }
