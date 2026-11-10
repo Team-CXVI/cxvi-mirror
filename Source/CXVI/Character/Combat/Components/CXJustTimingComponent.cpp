@@ -7,286 +7,239 @@
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Tags/CXGameplayTags.h"
 
-#include "Animation/AnimInstance.h"
-#include "Animation/AnimMontage.h"
-#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXJustTimingComponent)
 
-// Sets default values for this component's properties
-UCXJustTimingComponent::UCXJustTimingComponent()
+namespace
 {
-
+    constexpr float TimingWindowDurationSeconds = 1.f;
+    constexpr float TimingSuccessStartRatio = 0.75f;
+    constexpr float TimingSuccessEndRatio = 1.0f;
 }
 
-void UCXJustTimingComponent::BeginWindow(
-	USkeletalMeshComponent* InMesh, UAnimMontage* InMontage,
-	int32 InHitNumber, int32 InTimingIndex, float InStartPosition,
-	float InDuration, float InSuccessStartRatio, float InSuccessEndRatio)
+void UCXJustTimingComponent::BeginWindow(int32 InHitNumber, int32 InTimingIndex)
 {
-	if (!IsValid(InMesh) || !IsValid(InMontage) || InHitNumber < 1 || InTimingIndex < 1 || InDuration <= KINDA_SMALL_NUMBER)
-	{
-		return;
-	}
+    UWorld* TimingWorld = GetWorld();
+    if (!TimingWorld || InHitNumber < 1 || InTimingIndex < 1)
+    {
+        return;
+    }
 
-	const FIntPoint Key(InHitNumber, InTimingIndex);
+    const FIntPoint TimingKey(InHitNumber, InTimingIndex);
+    if (Windows.Contains(TimingKey))
+    {
+        return;
+    }
 
-	// 같은 타격안에서는 판정 번호가 중복되면 안된다.
-	if (Windows.Contains(Key))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("[저스트] 중복구간: %d타 / 판정%d"), InHitNumber, InTimingIndex);
-		return;
-	}
+    FCXJustTimingWindow& TimingWindow = Windows.Add(TimingKey);
+    TimingWindow.StartTimeSeconds = TimingWorld->GetTimeSeconds();
 
-	FCXJustTimingWindow Window;
-	Window.Mesh = InMesh;
-	Window.Montage = InMontage;
-	Window.StartPosition = InStartPosition;
-	Window.Duration = InDuration;
-	Window.SuccessStartRatio = FMath::Clamp(InSuccessStartRatio, 0.f, 1.f);
-	Window.SuccessEndRatio = FMath::Clamp(InSuccessEndRatio, Window.SuccessStartRatio, 1.f);
+    const FTimerDelegate TimeoutDelegate = FTimerDelegate::CreateUObject(
+        this, &UCXJustTimingComponent::EndWindow, TimingKey);
 
-	Windows.Add(Key, Window);
+    TimingWorld->GetTimerManager().SetTimer(
+        TimingWindow.TimeoutHandle, TimeoutDelegate,
+        TimingWindowDurationSeconds, false);
 
-	UE_LOG(LogTemp, Display, TEXT("[저스트] %d타 / 판정 %d 시작: 성공 범위 %.2f ~ %.2f"),
-		InHitNumber,
-		InTimingIndex,
-		Window.SuccessStartRatio,
-		Window.SuccessEndRatio);
-
-	BroadcastTimingMessage(ECXJustTimingEvent::Opened, Key, Window, 0.f);
-}
-
-void UCXJustTimingComponent::EndWindow(int32 InHitNumber, int32 InTimingIndex)
-{
-	const FIntPoint Key(InHitNumber, InTimingIndex);
-	FCXJustTimingWindow* Window = Windows.Find(Key);
-
-	if (!Window || !Window->bActive)
-	{
-		return;
-	}
-
-	Window->bActive = false;
-
-	if (!Window->bInputUsed)
-	{
-		Window->bSuccess = false;
-
-		UE_LOG(LogTemp, Display, TEXT("[저스트] %d타 / 판정 %d 미입력 실패"), InHitNumber, InTimingIndex);
-
-		// 끝까지 입력이 없었으므로 진행도 1
-		BroadcastTimingMessage(ECXJustTimingEvent::Failed, Key, *Window, 1.f);
-	}
-
-	// 종료된 구간도 결과 확인 전까지 기록을 유지
-
+    BroadcastTimingMessage(ECXJustTimingEvent::Opened, TimingKey, 0.f);
 }
 
 void UCXJustTimingComponent::HandleInput()
 {
-	FCXJustTimingWindow* SelectedWindow = nullptr;
-	FIntPoint SelectedKey(INDEX_NONE, INDEX_NONE);
+    const UWorld* TimingWorld = GetWorld();
+    if (!TimingWorld)
+    {
+        return;
+    }
 
-	float SelectedProgress = 0.f;
-	float BestRemaining = TNumericLimits<float>::Max();
+    const double NowSeconds = TimingWorld->GetTimeSeconds();
+    FIntPoint SelectedKey(INDEX_NONE, INDEX_NONE);
+    double SelectedElapsed = -1.0;
 
-	for (auto& Pair : Windows)
-	{
-		FCXJustTimingWindow& Window = Pair.Value;
+    for (const auto& Pair : Windows)
+    {
+        const FCXJustTimingWindow& TimingWindow = Pair.Value;
+        const double Elapsed = NowSeconds - TimingWindow.StartTimeSeconds;
 
-		if (!Window.bActive || Window.bInputUsed)
-		{
-			continue;
-		}
+        if (!TimingWindow.bActive || Elapsed < 0.0 ||
+            Elapsed >= TimingWindowDurationSeconds)
+        {
+            continue;
+        }
 
-		float Position = 0.f;
+        // 판정이 겹치면 먼저 닫히는 구간 하나에만 입력을 적용한다.
+        const bool bEarlierKey = Pair.Key.X < SelectedKey.X ||
+            (Pair.Key.X == SelectedKey.X && Pair.Key.Y < SelectedKey.Y);
 
-		if (!GetMontagePosition(Window, Position))
-		{
-			continue;
-		}
+        if (Elapsed > SelectedElapsed ||
+            (Elapsed == SelectedElapsed && bEarlierKey))
+        {
+            SelectedKey = Pair.Key;
+            SelectedElapsed = Elapsed;
+        }
+    }
 
-		const float EndPosition = Window.StartPosition + Window.Duration;
+    if (SelectedKey.X == INDEX_NONE)
+    {
+        return;
+    }
 
-		if (Position < Window.StartPosition || Position > EndPosition)
-		{
-			continue;
-		}
+    const float Progress =
+        static_cast<float>(SelectedElapsed / TimingWindowDurationSeconds);
+    const bool bSucceeded =
+        Progress >= TimingSuccessStartRatio && Progress <= TimingSuccessEndRatio;
 
-		const float Remaining = EndPosition - Position;
-
-		// 종료 시점이 같으면 타격번호, 판정번호 순서로 선택
-		const bool bEarlierKey = Pair.Key.X < SelectedKey.X || (Pair.Key.X == SelectedKey.X && Pair.Key.Y < SelectedKey.Y);
-
-		if (!SelectedWindow || Remaining < BestRemaining || (Remaining == BestRemaining && bEarlierKey))
-		{
-			SelectedWindow = &Window;
-			SelectedKey = Pair.Key;
-			BestRemaining = Remaining;
-
-			SelectedProgress = (Position - Window.StartPosition) / Window.Duration;
-		}
-	}
-
-	if (!SelectedWindow)
-	{
-		return;
-	}
-
-	// 입력 한번은 선택된 판정 하나에만 사용
-	SelectedWindow->bInputUsed = true;
-
-	SelectedWindow->bSuccess = SelectedProgress >= SelectedWindow->SuccessStartRatio && SelectedProgress <= SelectedWindow->SuccessEndRatio;
-
-	UE_LOG(LogTemp, Display, TEXT("[저스트] %d타 / 판정 %d 입력: 진행도 %.2f / %s"),
-		SelectedKey.X,
-		SelectedKey.Y,
-		SelectedProgress,
-		SelectedWindow->bSuccess ? TEXT("성공") : TEXT("실패"));
-
-	BroadcastTimingMessage(
-		SelectedWindow->bSuccess ? ECXJustTimingEvent::Succeeded : ECXJustTimingEvent::Failed,
-		SelectedKey,
-		*SelectedWindow,
-		SelectedProgress);
+    ResolveWindow(SelectedKey, bSucceeded, Progress);
 }
 
 bool UCXJustTimingComponent::ConsumeSuccess(int32 InHitNumber, int32 RequiredCount)
 {
-	RequiredCount = FMath::Max(1, RequiredCount);
+    RequiredCount = FMath::Max(1, RequiredCount);
 
-	bool bAllSuccess = true;
-	int32 SuccessCount = 0;
+    int32 RegisteredCount = 0;
+    int32 SuccessCount = 0;
+    TArray<TPair<FIntPoint, float>> UnresolvedWindows;
 
+    for (auto It = Windows.CreateIterator(); It; ++It)
+    {
+        if (It.Key().X != InHitNumber)
+        {
+            continue;
+        }
 
-	for (int32 Index = 1; Index <= RequiredCount; ++Index)
-	{
-		const FCXJustTimingWindow* Window = Windows.Find(FIntPoint(InHitNumber, Index));
+        ++RegisteredCount;
+        FCXJustTimingWindow& TimingWindow = It.Value();
 
-		// 판정이 누락됐거나 아직 종료되지 않았어도 실패
-		const bool bSuccess = Window && !Window->bActive && Window->bInputUsed && Window->bSuccess;
+        if (TimingWindow.bActive)
+        {
+            float Progress = 1.f;
+            GetWindowProgress(It.Key().X, It.Key().Y, Progress);
+            UnresolvedWindows.Emplace(It.Key(), Progress);
+        }
+        else if (TimingWindow.bSuccess && It.Key().Y <= RequiredCount)
+        {
+            ++SuccessCount;
+        }
 
-		if (bSuccess)
-		{
-			++SuccessCount;
-		}
-		else
-		{
-			bAllSuccess = false;
-		}
-	}
+        ClearWindowTimer(TimingWindow);
+        It.RemoveCurrent();
+    }
 
-	int32 RegisteredCount = 0;
+    // 필요한 판정이 모두 등록됐고 전부 성공했을 때만 성공이다.
+    const bool bAllSucceeded =
+        RegisteredCount == RequiredCount && SuccessCount == RequiredCount;
 
-	// 결과 없이 지워지는 구간 (아직 열려 있고 입력 전). 기록을 다 지운 뒤 실패로 알림
-	TArray<TPair<FIntPoint, FCXJustTimingWindow>> UnresolvedWindows;
+    UE_LOG(LogTemp, Display, TEXT("[저스트] %d타 최종: %d/%d 성공"),
+        InHitNumber, SuccessCount, RequiredCount);
 
-	for (auto It = Windows.CreateIterator(); It; ++It)
-	{
-		if (It.Key().X == InHitNumber)
-		{
-			++RegisteredCount;
+    // 기록을 먼저 지운 뒤 UI에 결과를 보낸다.
+    for (const auto& Pair : UnresolvedWindows)
+    {
+        BroadcastTimingMessage(ECXJustTimingEvent::Failed, Pair.Key, Pair.Value);
+    }
 
-			if (It.Value().bActive && !It.Value().bInputUsed)
-			{
-				UnresolvedWindows.Emplace(It.Key(), It.Value());
-			}
-
-			It.RemoveCurrent();
-		}
-	}
-
-	// 데이터에 설정한 수와 실제 배치된 구간 수가 일치해야 한다.
-	bAllSuccess = bAllSuccess && RegisteredCount == RequiredCount;
-
-	UE_LOG(LogTemp, Display,
-		TEXT("[저스트] %d타 최종: %d/%d 성공 / %s"),
-		InHitNumber,
-		SuccessCount,
-		RequiredCount,
-		bAllSuccess ? TEXT("전체 성공") : TEXT("실패"));
-
-	for (const TPair<FIntPoint, FCXJustTimingWindow>& Pair : UnresolvedWindows)
-	{
-		float Progress = 1.f;
-		float Position = 0.f;
-
-		if (GetMontagePosition(Pair.Value, Position))
-		{
-			Progress = FMath::Clamp((Position - Pair.Value.StartPosition) / Pair.Value.Duration, 0.f, 1.f);
-		}
-
-		BroadcastTimingMessage(ECXJustTimingEvent::Failed, Pair.Key, Pair.Value, Progress);
-	}
-
-	return bAllSuccess;
+    return bAllSucceeded;
 }
 
 void UCXJustTimingComponent::ResetTiming()
 {
-	// 결과 없이 남은 구간. 기록을 다 지운 뒤 취소로 알림
-	TArray<TPair<FIntPoint, FCXJustTimingWindow>> UnresolvedWindows;
+    TArray<FIntPoint> UnresolvedKeys;
 
-	for (const auto& Pair : Windows)
-	{
-		if (Pair.Value.bActive && !Pair.Value.bInputUsed)
-		{
-			UnresolvedWindows.Emplace(Pair.Key, Pair.Value);
-		}
-	}
+    for (auto& Pair : Windows)
+    {
+        ClearWindowTimer(Pair.Value);
+        if (Pair.Value.bActive)
+        {
+            UnresolvedKeys.Add(Pair.Key);
+        }
+    }
 
-	Windows.Reset();
+    Windows.Reset();
 
-	for (const TPair<FIntPoint, FCXJustTimingWindow>& Pair : UnresolvedWindows)
-	{
-		BroadcastTimingMessage(ECXJustTimingEvent::Cleared, Pair.Key, Pair.Value, 0.f);
-	}
+    for (const FIntPoint& TimingKey : UnresolvedKeys)
+    {
+        BroadcastTimingMessage(ECXJustTimingEvent::Cleared, TimingKey, 0.f);
+    }
 }
 
 bool UCXJustTimingComponent::GetWindowProgress(int32 InHitNumber, int32 InTimingIndex, float& OutProgress) const
 {
-	const FCXJustTimingWindow* Window = Windows.Find(FIntPoint(InHitNumber, InTimingIndex));
+    const UWorld* TimingWorld = GetWorld();
+    const FCXJustTimingWindow* TimingWindow =
+        Windows.Find(FIntPoint(InHitNumber, InTimingIndex));
 
-	float Position = 0.f;
+    if (!TimingWorld || !TimingWindow || !TimingWindow->bActive)
+    {
+        return false;
+    }
 
-	if (!Window || !GetMontagePosition(*Window, Position))
-	{
-		return false;
-	}
+    const double Elapsed = TimingWorld->GetTimeSeconds() - TimingWindow->StartTimeSeconds;
+    OutProgress = static_cast<float>(
+        FMath::Clamp(Elapsed / TimingWindowDurationSeconds, 0.0, 1.0));
 
-	OutProgress = FMath::Clamp((Position - Window->StartPosition) / Window->Duration, 0.f, 1.f);
-	return true;
+    return true;
 }
 
-bool UCXJustTimingComponent::GetMontagePosition(const FCXJustTimingWindow& InWindow, float& OutPosition) const
+void UCXJustTimingComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (!InWindow.Mesh.IsValid() || !InWindow.Montage.IsValid())
-	{
-		return false;
-	}
-
-	const UAnimInstance* AnimInstance = InWindow.Mesh->GetAnimInstance();
-
-	if (!IsValid(AnimInstance) || !AnimInstance->Montage_IsActive(InWindow.Montage.Get()))
-	{
-		return false;
-	}
-
-	OutPosition = AnimInstance->Montage_GetPosition(InWindow.Montage.Get());
-	return true;
+    ResetTiming();
+    Super::EndPlay(EndPlayReason);
 }
 
-void UCXJustTimingComponent::BroadcastTimingMessage(ECXJustTimingEvent InEvent, const FIntPoint& InKey, const FCXJustTimingWindow& InWindow, float InProgress)
+void UCXJustTimingComponent::EndWindow(FIntPoint TimingKey)
 {
-	FCXJustTimingMessage Message;
-	Message.Event = InEvent;
-	Message.Source = this;
-	Message.HitNumber = InKey.X;
-	Message.TimingIndex = InKey.Y;
-	Message.SuccessStartRatio = InWindow.SuccessStartRatio;
-	Message.SuccessEndRatio = InWindow.SuccessEndRatio;
-	Message.Progress = InProgress;
+    // 제한 시간 안에 입력이 없으면 실패로 확정한다.
+    ResolveWindow(TimingKey, false, 1.f);
+}
 
-	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_JustTiming, Message);
+void UCXJustTimingComponent::ResolveWindow(const FIntPoint& TimingKey, bool bSucceeded, float Progress)
+{
+    FCXJustTimingWindow* TimingWindow = Windows.Find(TimingKey);
+    if (!TimingWindow || !TimingWindow->bActive)
+    {
+        return;
+    }
+
+    // 결과는 즉시 확정하고, 타격이나 연계가 읽을 때까지 보관한다.
+    TimingWindow->bActive = false;
+    TimingWindow->bSuccess = bSucceeded;
+    ClearWindowTimer(*TimingWindow);
+
+    UE_LOG(LogTemp, Display, TEXT("[저스트] %d타 / 판정 %d: 진행도 %.2f / %s"),
+        TimingKey.X, TimingKey.Y, Progress,
+        bSucceeded ? TEXT("성공") : TEXT("실패"));
+
+    BroadcastTimingMessage(
+        bSucceeded ? ECXJustTimingEvent::Succeeded : ECXJustTimingEvent::Failed,
+        TimingKey, Progress);
+}
+
+void UCXJustTimingComponent::ClearWindowTimer(FCXJustTimingWindow& TimingWindow)
+{
+    if (UWorld* TimingWorld = GetWorld())
+    {
+        TimingWorld->GetTimerManager().ClearTimer(TimingWindow.TimeoutHandle);
+    }
+}
+
+void UCXJustTimingComponent::BroadcastTimingMessage(ECXJustTimingEvent TimingEvent, const FIntPoint& TimingKey, float Progress)
+{
+    if (!UCXGameplayMessageSubsystem::HasInstance(this))
+    {
+        return;
+    }
+
+    FCXJustTimingMessage Message;
+    Message.Event = TimingEvent;
+    Message.Source = this;
+    Message.HitNumber = TimingKey.X;
+    Message.TimingIndex = TimingKey.Y;
+    Message.SuccessStartRatio = TimingSuccessStartRatio;
+    Message.SuccessEndRatio = TimingSuccessEndRatio;
+    Message.Progress = Progress;
+
+    UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(
+        CXVIGameplayTags::Message_Combat_JustTiming, Message);
 }
