@@ -12,6 +12,7 @@ class ACXCombatArena;
 class ACXCommandCharacter;
 class UCXEnemyDefinition;
 class UCXGameplayAbilityCombatBase;
+class UTexture2D;
 
 //DECLARE_LOG_CATEGORY_EXTERN(LogCXCombat, Log, All);
 
@@ -136,6 +137,10 @@ struct CXVI_API FCXCombatSpawnEntry
 	// 적 전용. UCXEnemyDefinition에서 복사
 	UPROPERTY()
 	FText DisplayName;
+
+	// UI 초상화. 파티원은 UCXCharacterDefinition, 적은 UCXEnemyDefinition에서 복사 (경로만 담음)
+	UPROPERTY()
+	TSoftObjectPtr<UTexture2D> Portrait;
 };
 
 // 필드 -> 전투 (FCXSceneContext Payload)
