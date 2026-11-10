@@ -14,7 +14,7 @@
 
 namespace
 {
-    constexpr float TimingWindowDurationSeconds = 0.75f;
+    constexpr float TimingWindowDurationSeconds = 1.f;
     constexpr float TimingSuccessStartRatio = 0.75f;
     constexpr float TimingSuccessEndRatio = 1.0f;
 }
