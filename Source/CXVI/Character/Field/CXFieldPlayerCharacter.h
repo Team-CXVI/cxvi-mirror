@@ -90,6 +90,9 @@ public:
 
 	void OnSceneResumed_Implementation();
 
+	// 공격 연출 등으로 바꾼 카메라 암(길이·랙)을 BP 기본값으로 되돌린다.
+	void ResetCameraArm();
+
 	// 키 바인드할 때 기능을 나눠 줄 함수.
 protected:
 	// 상호 작용 키.

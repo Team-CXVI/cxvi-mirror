@@ -4,11 +4,16 @@
 
 #include "CoreMinimal.h"
 #include "Abilities/GameplayAbility.h"
+
 #include "CXGA_FieldPlayerAttack.generated.h"
 
 /**
  * 
  */
+class UCameraComponent;
+class ACXFieldPlayerCharacter;
+class ACXFieldEnemy;
+
 UCLASS()
 class CXVI_API UCXGA_FieldPlayerAttack : public UGameplayAbility
 {
@@ -58,6 +63,17 @@ protected:
 	UFUNCTION()
 	void OnAttackHitEvent(FGameplayEventData Payload);
 
+
+	// 연출.
+protected:
+	void SuccessedAttackHit(ACXFieldPlayerCharacter* Player,ACXFieldEnemy* Enemy);
+
+	// 필드 몬스터 전체 AI 정지(true) / 재개(false).
+	void SetFieldEnemiesSuspended(UWorld* World, bool bSuspended) const;
+
+	// 플레이어 선공으로 전투 진입 요청. 반환값: 요청 성공 여부.
+	bool RequestPlayerAttackBattle(UWorld* World, ACXFieldEnemy* Enemy) const;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category = "Attack")
 	TObjectPtr<UAnimMontage> AttackMontage;
@@ -73,5 +89,7 @@ protected:
 	// 공격 범위 그리기 디버그 설정.
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Attack|Trace")
 	bool bDrawAttackDebug = true;
+
+	TWeakObjectPtr<UCameraComponent> AttackCamera;
 	
 };

@@ -17,6 +17,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "AIController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -233,7 +234,19 @@ void ACXFieldEnemy::NotifyAttackHit()
 		*GetEncounterId().ToString(),
 		*GetSpawnId().ToString());
 
+	SuccessedAttackHit(TargetPlayer);
+}
+
+void ACXFieldEnemy::SuccessedAttackHit(ACXFieldPlayerCharacter* Player)
+{
+	UWorld* World = GetWorld();
+	if (!IsValid(Player) || !World)
+	{
+		return;
+	}
+
 	/*=================================에너미 공격======================================*/
+	// 전투에 들어갈 수 있는 상태에서만 연출.
 	UCXSceneSubsystem* SceneSubsystem = World->GetSubsystem<UCXSceneSubsystem>();
 	if (!IsValid(SceneSubsystem) || SceneSubsystem->IsTransitioning())
 	{
@@ -247,36 +260,94 @@ void ACXFieldEnemy::NotifyAttackHit()
 		return;
 	}
 
-	// TODO : 전투에 필요한 캐릭터 정리 (파티 정보 출처가 정해지기 전에는 레벨 정의의 테스트 파티로 진행)
-	if (UCXCombatManagerSubsystem* Subsystem = UCXCombatManagerSubsystem::TryGet(GetWorld()))
+	const float Dilation = 0.1f;
+	const float RealDuration = 1.0f;
+	const float PullBack = 250.0f;
+	const float OrbitYaw = 45.0f;
+
+	// 연출과 씬 전환(에셋 로드)이 끝날 때까지 몬스터가 움직이거나 다시 전투를 걸지 않도록 전체 정지.
+	SetFieldEnemiesSuspended(World, true);
+
+	UGameplayStatics::SetGlobalTimeDilation(World, Dilation);
+
+	if (USpringArmComponent* Arm = Player->FindComponentByClass<USpringArmComponent>())
 	{
-		FCXCombatEnterParams Params;
-		Params.EncounterId = GetEncounterId();
-		Params.bIsPlayerAttack = false;
-		UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
-		
-		// 씬 전환(에셋 로드)이 끝날 때까지 AI가 계속 돌지 않도록 요청 시점에 필드 몬스터 전체를 먼저 정지.
-		for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+		Arm->bEnableCameraLag = true;
+		Arm->CameraLagSpeed = 3.0f / Dilation;  // 슬로우 중에도 체감 속도 유지.
+		Arm->TargetArmLength += PullBack;
+
+		// 회전도 부드럽게 따라가도록 회전 랙 사용 (슬로우 보정).
+		Arm->bEnableCameraRotationLag = true;
+		Arm->CameraRotationLagSpeed = 3.0f / Dilation;
+	}
+
+	// 위에서 볼 때 Yaw 감소 = 반시계 방향.
+	if (AController* PlayerController = Player->GetController())
+	{
+		FRotator Rot = PlayerController->GetControlRotation();
+		Rot.Yaw -= OrbitYaw;
+		PlayerController->SetControlRotation(Rot);
+	}
+
+	// 타이머도 슬로우 영향을 받으므로 실제 시간 × 배율로 건다.
+	TWeakObjectPtr<ACXFieldPlayerCharacter> WeakPlayer = Player;
+	FTimerHandle Handle;
+	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(
+		this, [this, World, WeakPlayer]()
+		{
+			UGameplayStatics::SetGlobalTimeDilation(World, 1.0f);
+
+			if (!RequestEnemyAttackBattle(World))
+			{
+				// 전투 진입이 거절되면 원래 상태로 되돌림.
+				SetFieldEnemiesSuspended(World, false);
+				if (WeakPlayer.IsValid())
+				{
+					WeakPlayer->ResetCameraArm();
+				}
+			}
+			// 성공하면 카메라는 화면이 어두워진 뒤(플레이어 OnSceneSuspended)에 되돌린다.
+		}
+	), RealDuration * Dilation, false);
+}
+
+void ACXFieldEnemy::SetFieldEnemiesSuspended(UWorld* World, bool bSuspended) const
+{
+	for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
+	{
+		if (bSuspended)
 		{
 			ICXSceneSuspendable::Execute_OnSceneSuspended(*It);
 		}
-
-		if (!Subsystem->RequestStartBattle(Params))
+		else
 		{
-			// 전투 진입이 거절되면 다시 움직이게 되돌림.
-			for (TActorIterator<ACXFieldEnemy> It(World); It; ++It)
-			{
-				ICXSceneSuspendable::Execute_OnSceneResumed(*It);
-			}
+			ICXSceneSuspendable::Execute_OnSceneResumed(*It);
 		}
 	}
+}
 
-	UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>();
-	if (!IsValid(EnemySubsystem))
+bool ACXFieldEnemy::RequestEnemyAttackBattle(UWorld* World)
+{
+	// TODO : 전투에 필요한 캐릭터 정리 (파티 정보 출처가 정해지기 전에는 레벨 정의의 테스트 파티로 진행)
+	UCXCombatManagerSubsystem* Subsystem = UCXCombatManagerSubsystem::TryGet(World);
+	if (!Subsystem)
 	{
-		return;
+		return false;
 	}
-	EnemySubsystem->SetSpawnedId(GetSpawnId());
+
+	FCXCombatEnterParams Params;
+	Params.EncounterId = GetEncounterId();
+	Params.bIsPlayerAttack = false;
+	UE_LOG(LogTemp, Log, TEXT("플레이어 선공: %s"), Params.bIsPlayerAttack ? TEXT("true") : TEXT("false"));
+
+	const bool bRequested = Subsystem->RequestStartBattle(Params);
+
+	if (UCXFieldEnemySubsystem* EnemySubsystem = World->GetSubsystem<UCXFieldEnemySubsystem>())
+	{
+		EnemySubsystem->SetSpawnedId(GetSpawnId());
+	}
+
+	return bRequested;
 }
 
 void ACXFieldEnemy::OnSceneSuspended_Implementation()

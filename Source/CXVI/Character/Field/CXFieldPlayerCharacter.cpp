@@ -14,6 +14,7 @@
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "UObject/ConstructorHelpers.h"
 #include "GameplayEffect.h"
 #include "InputAction.h"
@@ -421,6 +422,29 @@ void ACXFieldPlayerCharacter::OnSceneSuspended_Implementation()
 {
 	SetActorHiddenInGame(true);
 	GetCharacterMovement()->DisableMovement();
+
+	// 화면이 어두워진 뒤라 카메라를 되돌려도 보이지 않음.
+	ResetCameraArm();
+}
+
+void ACXFieldPlayerCharacter::ResetCameraArm()
+{
+	USpringArmComponent* Arm = FindComponentByClass<USpringArmComponent>();
+	if (!IsValid(Arm))
+	{
+		return;
+	}
+
+	// BP에 설정된 기본값(아키타입)으로 복구.
+	if (const USpringArmComponent* Default = Cast<USpringArmComponent>(Arm->GetArchetype()))
+	{
+		Arm->TargetArmLength = Default->TargetArmLength;
+		Arm->bEnableCameraLag = Default->bEnableCameraLag;
+		Arm->CameraLagSpeed = Default->CameraLagSpeed;
+
+		Arm->bEnableCameraRotationLag = Default->bEnableCameraRotationLag;
+		Arm->CameraRotationLagSpeed = Default->CameraRotationLagSpeed;
+	}
 }
 
 void ACXFieldPlayerCharacter::OnSceneResumed_Implementation()
