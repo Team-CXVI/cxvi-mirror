@@ -33,7 +33,8 @@ UCXGA_FieldPlayerAttack::UCXGA_FieldPlayerAttack()
 	ActivationOwnedTags.AddTag(CXVIFieldTag::Input_Field_Attack);
 	ActivationOwnedTags.AddTag(CXVIFieldTag::State_MovingBlock);
 
-	
+	ActivationBlockedTags.AddTag(CXVIFieldTag::State_MovingBlock);
+	ActivationBlockedTags.AddTag(CXVIFieldTag::State_Airborne);
 }
 
 bool UCXGA_FieldPlayerAttack::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags, OUT FGameplayTagContainer* OptionalRelevantTags) const
