@@ -7,6 +7,7 @@
 #include "CXEnemyDefinition.generated.h"
 
 class ACXCombatCharacterBase;
+class UTexture2D;
 
 USTRUCT(BlueprintType)
 struct FCXEnemySkillChoice
@@ -39,6 +40,10 @@ public:
     // 화면에 표시할 몬스터 이름
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
     FText DisplayName;
+
+    // UI에 표시할 초상화 (필드 HUD 파티 상태)
+    UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+    TSoftObjectPtr<UTexture2D> Portrait;
 
     // 전투 아레나에서 생성할 적 캐릭터 클래스
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat")
