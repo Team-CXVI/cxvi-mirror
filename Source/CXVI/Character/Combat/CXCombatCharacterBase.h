@@ -252,6 +252,8 @@ protected:
 
 	bool bIsTurnPresentationActive = false;
 
+	bool bIsReturningToOrigin = false;
+
 
 protected:
 	/*UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Attribute")

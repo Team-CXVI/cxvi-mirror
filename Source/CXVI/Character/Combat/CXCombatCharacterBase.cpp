@@ -462,6 +462,8 @@ void ACXCombatCharacterBase::ReturnToOriginTransform()
 	SetActorRotation(OriginTransform.GetRotation().Rotator());
 
 	bIsTurnPresentationActive = false;
+
+	bIsReturningToOrigin = false;
 }
 
 void ACXCombatCharacterBase::CancelCombatAbility()
@@ -516,7 +518,7 @@ bool ACXCombatCharacterBase::BasicAttackAbility()
 
 bool ACXCombatCharacterBase::DodgeAbility()
 {
-	if (!IsValid(ASC) || !bIsCharacterAlive)
+	if (!IsValid(ASC) || !bIsCharacterAlive || bIsReturningToOrigin)
 	{
 		return false;
 	}
@@ -587,7 +589,7 @@ bool ACXCombatCharacterBase::DodgeAbility()
 
 bool ACXCombatCharacterBase::ParryAbility()
 {
-	if (!IsValid(ASC) || !bIsCharacterAlive)
+	if (!IsValid(ASC) || !bIsCharacterAlive || bIsReturningToOrigin)
 	{
 		return false;
 	}
@@ -990,6 +992,7 @@ void ACXCombatCharacterBase::ReturnPhase()
 		return;
 	}
 
+	bIsReturningToOrigin = true;
 	UE_LOG(LogTemp, Display, TEXT("%s: 복귀 페이즈 진입, 복귀 허가"), *GetName());
 
 }

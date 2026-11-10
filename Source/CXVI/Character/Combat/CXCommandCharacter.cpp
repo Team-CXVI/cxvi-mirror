@@ -256,6 +256,8 @@ void ACXCommandCharacter::HandleInputConfirm()
 		return;
 	}
 
+	UE_LOG(LogTemp, Display, TEXT("[전투] 확인키 누름"));
+
 	switch (MenuState)
 	{
 	case ECommandMenuState::TargetSelect:
