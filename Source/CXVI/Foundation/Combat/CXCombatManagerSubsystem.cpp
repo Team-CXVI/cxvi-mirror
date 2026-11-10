@@ -123,6 +123,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 
 			const UCXCharacterDefinition* Definition = UserData->LoadCharacterDefinition(Member.CharacterId);
 
+
 			// 클래스는 경로만 확인. 로드는 화면이 가려진 뒤 Scene 전환의 LoadAssets 단계에서 비동기로 처리
 			// (타입 / Abstract 검사는 스폰 시 ACXCombatArena::SpawnParty에서)
 			if (nullptr == Definition || Definition->CombatCharacterClass.IsNull())
@@ -134,6 +135,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			}
 
 			const float MaxHealth = UserData->GetMemberMaxHealth(MemberIndex);
+			
 			if (!FMath::IsFinite(MaxHealth) || MaxHealth <= 0.f)
 			{
 				UE_LOG(LogCXCombat, Warning,

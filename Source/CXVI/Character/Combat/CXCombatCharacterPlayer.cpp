@@ -356,6 +356,11 @@ void ACXCombatCharacterPlayer::PostInitializeComponents()
 	ASC->SetNumericAttributeBase(AttributeSet->GetCriticalChanceAttribute(), InitialAttributes.CriticalChance);
 	ASC->SetNumericAttributeBase(AttributeSet->GetCriticalDamageMultiplierAttribute(), InitialAttributes.CriticalDamageMultiplier);
 
+	if (CurrentHealth <= 0.f)
+	{
+		AttributeSet->OnOutOfHealth.Broadcast(this);
+	}
+
 	if (AttributeSet->GetHealth() <= 0.f)
 	{
 		OnOutOfHealthCpp(nullptr);
