@@ -6,8 +6,13 @@
 #include "CXFieldMenuWidget.h"
 #include "UI/CXUIManagerSubsystem.h"
 #include "Tags/CXGameplayTags.h"
+#include "Foundation/Field/FieldMessage/CXFieldMessageData.h"
+#include "Foundation/GameplayData/CXGameplayDataSubsystem.h"
 
 #include <Input/CommonUIInputTypes.h>
+#include <Components/Border.h>
+#include <Components/TextBlock.h>
+#include <Animation/WidgetAnimation.h>
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXFieldHUDWidget)
 
@@ -39,6 +44,11 @@ void UCXFieldHUDWidget::NativeOnActivated()
 {
 	Super::NativeOnActivated();
 
+	// 메시지를 받기 전까지 숨김
+	HideSystemMessage();
+
+	ItemAcquiredListener = UCXGameplayMessageSubsystem::Get(this).RegisterListener(CXVIGameplayTags::Message_Field_ItemAcquired, this, &ThisClass::HandleItemAcquired);
+
 	const UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this);
 	const UCXPrimaryGameLayout* PrimaryLayout = UIManager ? UIManager->GetPrimaryLayout() : nullptr;
 	UCommonActivatableWidgetContainerBase* Layer = PrimaryLayout ? PrimaryLayout->GetLayerWidget(CXVIGameplayTags::UI_Layer_GameMenu) : nullptr;
@@ -53,6 +63,15 @@ void UCXFieldHUDWidget::NativeOnActivated()
 
 void UCXFieldHUDWidget::NativeOnDeactivated()
 {
+	ItemAcquiredListener.Unregister();
+
+	// 풀에서 재사용될 때 이전 메시지가 남지 않도록 정리
+	if (SystemMessageAnim)
+	{
+		StopAnimation(SystemMessageAnim);
+	}
+	HideSystemMessage();
+
 	if (UCommonActivatableWidgetContainerBase* Layer = GameMenuLayer.Get())
 	{
 		Layer->OnDisplayedWidgetChanged().Remove(GameMenuLayerChangedHandle);
@@ -65,6 +84,17 @@ void UCXFieldHUDWidget::NativeOnDeactivated()
 	SetContentHidden(false);
 
 	Super::NativeOnDeactivated();
+}
+
+void UCXFieldHUDWidget::OnAnimationFinished_Implementation(const UWidgetAnimation* InAnimation)
+{
+	Super::OnAnimationFinished_Implementation(InAnimation);
+
+	// 다시 재생 중이면(새 메시지로 재시작) 숨기지 않음
+	if (InAnimation == SystemMessageAnim && false == IsAnimationPlaying(SystemMessageAnim))
+	{
+		HideSystemMessage();
+	}
 }
 
 void UCXFieldHUDWidget::HandleOpenMenu()
@@ -113,5 +143,63 @@ void UCXFieldHUDWidget::SetContentHidden(bool bInHidden)
 	else
 	{
 		RootWidget->SetVisibility(CachedRootVisibility);
+	}
+}
+
+void UCXFieldHUDWidget::HandleItemAcquired(const FGameplayTag& InChannel, const FCXItemAcquiredMessage& InMessage)
+{
+	const UCXGameplayDataSubsystem& GameplayData = UCXGameplayDataSubsystem::Get(this);
+
+	// 아이템마다 한 줄씩 만들어 줄바꿈으로 이어 붙임
+	TArray<FText> Lines;
+	for (const FCXItemStack& Item : InMessage.Items)
+	{
+		const FCXItemRow* ItemRow = GameplayData.FindItemRow(Item.ItemId);
+		if (nullptr == ItemRow)
+		{
+			UE_LOG(LogCXUI, Warning, TEXT("%s : DT_Item에 %s Row가 없어 습득 메시지에서 제외합니다."), *GetName(), *Item.ItemId.ToString());
+			continue;
+		}
+
+		FFormatNamedArguments Args;
+		Args.Add(TEXT("Name"), ItemRow->DisplayName);
+		Args.Add(TEXT("Count"), FText::AsNumber(Item.Count));
+		Lines.Add(FText::Format(ItemAcquiredFormat, Args));
+	}
+
+	if (Lines.IsEmpty())
+	{
+		return;
+	}
+
+	ShowSystemMessage(FText::Join(FText::FromString(TEXT("\n")), Lines));
+}
+
+void UCXFieldHUDWidget::ShowSystemMessage(const FText& InText)
+{
+	if (nullptr == SystemMessageBox || nullptr == SystemMessageText)
+	{
+		return;
+	}
+
+	// 애니메이션이 없으면 숨길 시점이 없으므로 표시하지 않음
+	if (nullptr == SystemMessageAnim)
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("%s : SystemMessageAnim이 없어 시스템 메시지를 표시하지 않습니다. WBP에 SystemMessageAnim 애니메이션을 추가하세요."), *GetName());
+		return;
+	}
+
+	SystemMessageText->SetText(InText);
+	SystemMessageBox->SetVisibility(ESlateVisibility::HitTestInvisible);
+
+	// 표시 중이어도 처음부터 다시 재생
+	PlayAnimation(SystemMessageAnim, 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, true);
+}
+
+void UCXFieldHUDWidget::HideSystemMessage()
+{
+	if (SystemMessageBox)
+	{
+		SystemMessageBox->SetVisibility(ESlateVisibility::Collapsed);
 	}
 }
