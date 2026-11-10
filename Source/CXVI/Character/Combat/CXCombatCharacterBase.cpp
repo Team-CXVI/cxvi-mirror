@@ -716,6 +716,14 @@ bool ACXCombatCharacterBase::CounterAbility()
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
 
+
+		if (const UCXCombatManagerSubsystem* CombatManager =
+			UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(TEXT("Counter.Action"), this);
+		}
+
+
 		if (!ASC->TryActivateAbility(Handle))
 		{
 			CurrentActivatingHandles.Remove(Handle);
