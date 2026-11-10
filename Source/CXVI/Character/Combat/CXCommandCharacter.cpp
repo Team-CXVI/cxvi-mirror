@@ -287,7 +287,7 @@ void ACXCommandCharacter::HandleInputConfirm()
 
 		if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
 		{
-			CombatManager->RequestCameraPreset(TEXT("Action.Begin"), Player);
+			CombatManager->RequestCameraPreset(TEXT("Attack.Begin"), Player);
 		}
 		break;
 	}
@@ -796,7 +796,25 @@ void ACXCommandCharacter::HandleTargetSelectionRequested(ACXCombatCharacterPlaye
 		}
 	}
 
-	SelectedTargetIndex = TargetCandidates.IsEmpty() ? INDEX_NONE : 0;
+	const TWeakObjectPtr<APawn> InitialTarget = TargetCandidates.IsEmpty()
+		? TWeakObjectPtr<APawn>() : TargetCandidates[0];
+
+	if (const APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		FVector ViewLocation;
+		FRotator ViewRotation;
+		PlayerController->GetPlayerViewPoint(ViewLocation, ViewRotation);
+		const FVector ScreenRight = FRotationMatrix(ViewRotation).GetUnitAxis(EAxis::Y);
+
+		// 타겟 카메라로 전환하기 전에 화면의 왼쪽부터 오른쪽으로 정렬한다.
+		TargetCandidates.StableSort([ScreenRight](const TWeakObjectPtr<APawn>& Left, const TWeakObjectPtr<APawn>& Right)
+		{
+			return FVector::DotProduct(Left->GetActorLocation(), ScreenRight)
+				< FVector::DotProduct(Right->GetActorLocation(), ScreenRight);
+		});
+	}
+
+	SelectedTargetIndex = TargetCandidates.IndexOfByKey(InitialTarget);
 
 	if (TargetCandidates.IsEmpty())
 	{

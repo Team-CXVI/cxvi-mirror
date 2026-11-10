@@ -4,8 +4,6 @@
 #include "AI/Combat/CXBTTask_ExecuteCombatAbility.h"
 
 #include "Character/Combat/CXCombatCharacterBase.h"
-#include "Character/Combat/CXCombatCharacterPlayer.h"
-#include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
 #include "AIController.h"
 
@@ -109,15 +107,6 @@ void UCXBTTask_ExecuteCombatAbility::HandleAbilityFinished(bool bWasCancelled)
 	// ExecuteTask 실행 도중에도 신호가 올 수 있어
 	// 여기서 즉시 FinishLatentTask를 호출하지 않음.
 	bAbilityFinished = true;
-
-	if (const ACXCombatCharacterPlayer* Player = Cast<ACXCombatCharacterPlayer>(CombatCharacter.Get());	IsValid(Player) && Player->GetIsTurn())
-	{
-		if (const UCXCombatManagerSubsystem* Manager =
-			UCXCombatManagerSubsystem::TryGet(CombatCharacter.Get()))
-		{
-			Manager->RequestCameraPreset(TEXT("Attack.Return"), Player);
-		}
-	}
 }
 
 void UCXBTTask_ExecuteCombatAbility::Cleanup()
