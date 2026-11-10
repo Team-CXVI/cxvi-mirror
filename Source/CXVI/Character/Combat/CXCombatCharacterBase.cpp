@@ -186,6 +186,8 @@ void ACXCombatCharacterBase::NotifyBattleAbilityEnded(FGameplayAbilitySpecHandle
 	bDoingAction = false;
 	UE_LOG(LogTemp, Display, TEXT("%s : 행동 종료"), *GetName());
 
+
+
 	// BT에 공격 종료 알림
 	OnCombatAbilityFinished.Broadcast(bWasCancelled);
 
