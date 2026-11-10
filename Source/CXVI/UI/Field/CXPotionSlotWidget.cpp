@@ -133,6 +133,21 @@ void UCXPotionSlotWidget::SetGaugePercent(float InPercent)
 //	SetGaugePercent(bCanUse ? InPercent : 0.f);
 //}
 
+
+static bool CanAnyMemberHeal(const UCXUserDataSubsystem& UserData)
+{
+	const TArray<FCXPartyMemberState>& Party = UserData.GetPartyMembers();
+	for (int32 Index = 0;Index < Party.Num();++Index)
+	{
+		const float MaxHealth = UserData.GetMemberMaxHealth(Index);
+		if (Party[Index].CurrentHealth > 0.0f && Party[Index].CurrentHealth < MaxHealth)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void UCXPotionSlotWidget::HandleUsePotion()
 {
 	const FName PotionItemId = CXPotionSlot::GetPotionItemId();
@@ -148,14 +163,29 @@ void UCXPotionSlotWidget::HandleUsePotion()
 		return;
 	}
 
+	// 판단.
+	if (false == CanAnyMemberHeal(*UserData))
+	{
+		UE_LOG(LogCXUI, Log, TEXT("모든 파티원이 최대 HP라 포션을 사용하지 않습니다."));
+		return;
+	}
+
 	// 수량이 부족하면 RemoveItem이 빼지 않고 false (위젯 비활성으로 입력이 막히지만 차감 API 결과는 그대로 확인)
 	if (false == UserData->RemoveItem(PotionItemId, 1))
 	{
 		return;
 	}
 
-	// TODO : 회복 효과 적용 (필드 = UCXUserDataSubsystem::SetMemberHealth, 대상 / 회복량 미정)
-	//	     효과가 실패할 수 있게 되면(전원 최대 HP 등) 차감 전에 판단하도록 순서 재검토
+	// 적용.
+	const TArray<FCXPartyMemberState>& Party = UserData->GetPartyMembers();
+	for (int32 Index = 0;Index < Party.Num();++Index)
+	{
+		if (Party[Index].CurrentHealth <= 0.0f)
+		{
+			continue;
+		}
+		UserData->SetMemberHealth(Index, Party[Index].CurrentHealth + UserData->GetMemberMaxHealth(Index) * 0.5f);
+	}
 
 
 

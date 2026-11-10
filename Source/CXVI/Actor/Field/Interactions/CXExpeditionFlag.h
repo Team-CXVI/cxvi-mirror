@@ -11,6 +11,7 @@
 class ACXFieldPlayerCharacter;
 class UAbilitySystemComponent;
 class UUserWidget;
+class APlayerStart;
 
 UCLASS()
 class CXVI_API ACXExpeditionFlag : public AActor
@@ -20,10 +21,6 @@ class CXVI_API ACXExpeditionFlag : public AActor
 public:	
 	// Sets default values for this actor's properties
 	ACXExpeditionFlag();
-
-	//virtual void OnConstruction(const FTransform& Transform) override;
-
-	virtual void PostRegisterAllComponents() override;
 
 public:
 	// 이 플레이어에게 플래그를 사용할 수 있는지 물어보는 함수.
@@ -103,16 +100,21 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ExpeditionFlag|UI")
 	TObjectPtr<class UWidgetComponent> FlagPromptUI;
 
-	// 휴식 시 저장 위치로 기록할 PlayerStart 태그. 자식 PlayerStart(RespawnPoint)의 태그로 자동 반영.
+	// 휴식 / 이어하기 스폰 위치. 깃발과 같은 레벨에 배치한 PlayerStart를 지정.
+	// 저장 태그 = 이 PlayerStart의 PlayerStartTag (레벨에 저장되므로 런타임 설정 없이 GameMode가 찾음)
+	UPROPERTY(EditInstanceOnly, Category = "ExpeditionFlag|Save")
+	TObjectPtr<APlayerStart> RespawnStart;
+
+	// RespawnStart를 지정하기 전 깃발용 예비 태그. RespawnStart가 있으면 사용하지 않음.
+	// 같은 태그의 PlayerStart를 레벨에 직접 배치해야 그 위치로 스폰됨
 	UPROPERTY(EditInstanceOnly, Category = "ExpeditionFlag|Save")
 	FName EntryTag;
 
-	// 부활 / 이어하기 스폰 위치. 자식 PlayerStart의 태그는 EntryTag로 자동 설정
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "ExpeditionFlag|Save")
-	TObjectPtr<UChildActorComponent> RespawnPoint;
-
 private:
-	// 현재 레벨 + EntryTag를 UserData의 SaveLocation으로 기록.
+	// 현재 레벨 + 저장 태그를 UserData의 SaveLocation으로 기록.
 	bool RecordSaveLocation();
+
+	// 저장 태그 : RespawnStart의 PlayerStartTag, 없으면 EntryTag
+	FName GetSaveEntryTag() const;
 	
 };
