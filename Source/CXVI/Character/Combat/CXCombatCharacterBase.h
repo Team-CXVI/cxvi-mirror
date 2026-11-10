@@ -17,6 +17,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnCanStartReturnPhase, bool);
 struct FGameplayAbilitySpec;
 struct FCXDamageAppliedData;
 class USoundBase;
+class UTexture2D;
 
 UCLASS()
 class CXVI_API ACXCombatCharacterBase : public ACharacter, public IAbilitySystemInterface, public ICXCombatMessageInterface
@@ -89,6 +90,11 @@ public:
 
 
 	FORCEINLINE FPrimaryAssetId GetCharacterId() const { return CharacterId; }
+
+	// UI 초상화 (전투 매니저가 정의 에셋에서 읽어 스폰 시 지정. 경로만 보관)
+	FORCEINLINE void SetPortrait(const TSoftObjectPtr<UTexture2D>& InPortrait) { Portrait = InPortrait; }
+	FORCEINLINE const TSoftObjectPtr<UTexture2D>& GetPortrait() const { return Portrait; }
+
 	FORCEINLINE const TArray<TWeakObjectPtr<ACXCombatCharacterBase>>& GetSelectedCombatTargets() const { return SelectedCombatTargets; }
 
 	float GetCombatSpeed() const;
@@ -258,6 +264,10 @@ protected:
 
 	UPROPERTY(VisibleDefaultsOnly, BlueprintReadWrite, Category = "Id")
 	FPrimaryAssetId CharacterId;
+
+	// 스폰 시 FCXCombatSpawnEntry에서 받은 초상화. 비어 있을 수 있음
+	UPROPERTY(Transient)
+	TSoftObjectPtr<UTexture2D> Portrait;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Audio")
 	TArray<TObjectPtr<USoundBase>> MoveStartSounds;

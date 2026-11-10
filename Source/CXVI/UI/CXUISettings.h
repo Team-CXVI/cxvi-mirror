@@ -71,6 +71,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Combat")
 	TSoftClassPtr<class UCXCombatDefeatWidget> CombatDefeatClass;
 
+	// 보스 클리어 시 필드 Scene이 UI.Layer.GameMenu에 Push하는 화면(입력 모드는 Menu)
+	UPROPERTY(Config, EditAnywhere, Category = "Field")
+	TSoftClassPtr<class UCXActivatableWidget> GameClearClass;
+
 	// Message.UI.OpenScreen으로 열 수 있는 화면 (화면 태그 → 위젯, 레이어)
 	UPROPERTY(Config, EditAnywhere, Category = "Screen", meta = (ForceInlineRow, Categories = "UI.Screen"))
 	TMap<FGameplayTag, FCXScreenEntry> Screens;
