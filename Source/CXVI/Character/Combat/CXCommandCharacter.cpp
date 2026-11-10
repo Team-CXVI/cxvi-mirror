@@ -560,6 +560,13 @@ void ACXCommandCharacter::HandleInputFlee()
 		return;
 	}
 
+	// 보스전에서는 도망 불가
+	const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this);
+	if (!CombatManager || !CombatManager->CanFlee())
+	{
+		return;
+	}
+
 	CommandPlayer->TryRunaway();
 }
 
@@ -627,20 +634,26 @@ void ACXCommandCharacter::NotifyCommandAvailability()
 		&& IsValid(Player)
 		&& !Player->GetIsAimMode();
 
+	// 보스전에서는 도망 불가
+	const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this);
+	const bool bInFleeAvailable = bAvailable && CombatManager && CombatManager->CanFlee();
+
 	// 행동 / 스킬 메뉴 전환에서는 bAvailable이 그대로라 아래 중복 검사보다 먼저 호출
 	NotifyCommandMenu();
 
-	if (bCommandAvailable == bAvailable)
+	if (bCommandAvailable == bAvailable && bFleeAvailable == bInFleeAvailable)
 	{
 		return;
 	}
 
 	bCommandAvailable = bAvailable;
+	bFleeAvailable = bInFleeAvailable;
 
 	if (UCXGameplayMessageSubsystem::HasInstance(this))
 	{
 		FCXCombatCommandAvailabilityMessage Message;
 		Message.bAvailable = bAvailable;
+		Message.bFleeAvailable = bInFleeAvailable;
 
 		UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_CommandAvailabilityChanged, Message);
 	}

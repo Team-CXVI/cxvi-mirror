@@ -81,6 +81,9 @@ public:
 
 	void SetTurnPreviewCount(int32 NewCount);
 
+	// 이번 전투에서 도망이 가능한지. 보스가 있는 전투면 false (StartBattle에서 결정)
+	FORCEINLINE bool CanFlee() const { return bFleeAllowed; }
+
 private:
 
 	// 초기화 함수.
@@ -198,4 +201,7 @@ private:
 	int32 TurnPreviewCount = 8;
 
 	bool bIsFleeing = false;
+
+	// 이번 전투의 도망 가능 여부. 적 중 보스가 하나라도 있으면 false
+	bool bFleeAllowed = true;
 };

@@ -69,6 +69,11 @@ const TArray<TWeakObjectPtr<ACXCombatCharacterBase>> UCXCombatManagerSubsystem::
 	return TurnManager->GetUpcomingTurns();
 }
 
+bool UCXCombatManagerSubsystem::CanFlee() const
+{
+	return IsValid(TurnManager) && TurnManager->CanFlee();
+}
+
 void UCXCombatManagerSubsystem::PostInitialize()
 {
 	Super::PostInitialize();
