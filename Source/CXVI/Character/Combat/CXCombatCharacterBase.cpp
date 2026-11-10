@@ -118,6 +118,7 @@ void ACXCombatCharacterBase::PostInitializeComponents()
 
 	CharacterAttributeSet->OnOutOfHealth.AddUniqueDynamic(this, &ACXCombatCharacterBase::OnOutOfHealthCpp);
 
+
 	CharacterAttributeSet->OnDamageApplied.AddUObject(this, &ACXCombatCharacterBase::HandleDamageApplied);
 	CharacterAttributeSet->OnParrySucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleParrySucceeded);
 	CharacterAttributeSet->OnDodgeSucceeded.AddUObject(this, &ACXCombatCharacterBase::HandleDodgeSucceeded);

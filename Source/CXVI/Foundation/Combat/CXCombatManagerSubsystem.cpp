@@ -535,7 +535,7 @@ void UCXCombatManagerSubsystem::HandleBattleEnded(bool bInVictory, bool bInParty
 				UserData->AddMemberExp(MemberIndex, Message.EarnedExp);
 
 				MemberResult.NewLevel = Party[MemberIndex].Level;
-				MemberResult.Health = Party[MemberIndex].CurrentHealth;
+				MemberResult.Health = Party[MemberIndex].CurrentHealth <= 0.f ? 1.f : Party[MemberIndex].CurrentHealth;
 				MemberResult.MaxHealth = UserData->GetMemberMaxHealth(MemberIndex);
 			}
 		}
@@ -571,7 +571,9 @@ void UCXCombatManagerSubsystem::ApplyPartyHealthToUserData(UCXUserDataSubsystem&
 			continue;
 		}
 
-		const float Health = PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute());
+		const float Health = PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute()) <= 0.f ? 1.f :
+			PlayerASC->GetNumericAttribute(UCXCombatAttributeSetBase::GetHealthAttribute());
+
 		InUserData.SetMemberHealth(MemberIndex, Health);
 
 		UE_LOG(LogCXCombat, Display, TEXT("[전투 결과] HP 반영 슬롯=%d HP=%.1f"), MemberIndex, Health);
