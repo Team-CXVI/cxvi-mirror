@@ -16,7 +16,6 @@
 #include "AbilitySystemComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Components/ChildActorComponent.h"
 #include "Components/SphereComponent.h"
 #include "Components/WidgetComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -53,31 +52,6 @@ ACXExpeditionFlag::ACXExpeditionFlag()
     FlagPromptUI->SetupAttachment(GetRootComponent());
     FlagPromptUI->SetWidgetSpace(EWidgetSpace::Screen);
     FlagPromptUI->SetDrawSize(FVector2D(48.0f, 48.0f));
-
-    RespawnPoint = CreateDefaultSubobject<UChildActorComponent>(TEXT("RespawnPoint"));
-    RespawnPoint->SetupAttachment(SceneRoot);
-    RespawnPoint->SetChildActorClass(APlayerStart::StaticClass());
-}
-
-//void ACXExpeditionFlag::OnConstruction(const FTransform& Transform)
-//{
-//    Super::OnConstruction(Transform);
-//
-//    // 인스턴스마다 다른 EntryTag를 자식 PlayerStart에 반영
-//    if (APlayerStart* PlayerStart = Cast<APlayerStart>(RespawnPoint->GetChildActor()))
-//    {
-//        PlayerStart->PlayerStartTag = EntryTag;
-//    }
-//}
-
-void ACXExpeditionFlag::PostRegisterAllComponents()
-{
-    Super::PostRegisterAllComponents();
-
-    if (APlayerStart* PlayerStart = Cast<APlayerStart>(RespawnPoint->GetChildActor()))
-    {
-        PlayerStart->PlayerStartTag = EntryTag;
-    }
 }
 
 bool ACXExpeditionFlag::CanFlag(const ACXFieldPlayerCharacter* Player) const
@@ -365,11 +339,22 @@ bool ACXExpeditionFlag::RecordSaveLocation()
         return false;
     }
 
-    if (EntryTag.IsNone())
+    const FName SaveEntryTag = GetSaveEntryTag();
+    if (SaveEntryTag.IsNone())
     {
-        UE_LOG(LogTemp, Warning, TEXT("[%s] EntryTag가 비어 있어 레벨 기본 위치로 저장됩니다."), *GetName());
+        UE_LOG(LogTemp, Warning, TEXT("[%s] RespawnStart(또는 그 PlayerStartTag)와 EntryTag가 비어 있어 레벨 기본 위치로 저장됩니다."), *GetName());
     }
 
-    UserData->SetSaveLocation(LevelDefinition->GetPrimaryAssetId(), EntryTag);
+    UserData->SetSaveLocation(LevelDefinition->GetPrimaryAssetId(), SaveEntryTag);
     return true;
+}
+
+FName ACXExpeditionFlag::GetSaveEntryTag() const
+{
+    if (IsValid(RespawnStart) && false == RespawnStart->PlayerStartTag.IsNone())
+    {
+        return RespawnStart->PlayerStartTag;
+    }
+
+    return EntryTag;
 }
