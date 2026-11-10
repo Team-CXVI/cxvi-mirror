@@ -29,7 +29,7 @@ public:
 	// 이 플레이어가 아이템을 주울 수 있는지 물어보는 함수.
 	bool CanPickup(const ACXFieldPlayerCharacter* Player) const;
 
-	// 보상 지급 -> 획득 기록 -> 제거.
+	// 보상 지급 -> Message.Field.ItemAcquired 방송 -> 획득 기록 -> 제거.
 	void Pickup(ACXFieldPlayerCharacter* Player);
 
 protected:

@@ -5,6 +5,9 @@
 #include "CXVI/Character/Field/CXFieldPlayerCharacter.h"
 #include "CXVI/Foundation/UserData/CXUserDataSubsystem.h"
 #include "CXVI/Tags/CXFieldTags.h"
+#include "CXVI/Tags/CXGameplayTags.h"
+#include "CXVI/Foundation/Field/FieldMessage/CXFieldMessageData.h"
+#include "CXVI/Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 
 #include "Engine/World.h"
 #include "AbilitySystemComponent.h"
@@ -81,9 +84,22 @@ void ACXFieldItemPickup::Pickup(ACXFieldPlayerCharacter* Player)
 		return;
 	}
 
+	// 실제로 추가된 항목만 습득 메시지에 담는다. (AddItem이 무시하는 조건과 같음)
+	FCXItemAcquiredMessage AcquiredMessage;
 	for (const FCXItemStack& Reward : Rewards)
 	{
 		UserData->AddItem(Reward.ItemId, Reward.Count);
+
+		if (!Reward.ItemId.IsNone() && Reward.Count > 0)
+		{
+			AcquiredMessage.Items.Add(Reward);
+		}
+	}
+
+	// 습득 사실만 알린다. 표시 여부·방식은 받는 쪽(필드 HUD)이 정한다.
+	if (!AcquiredMessage.Items.IsEmpty())
+	{
+		UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Field_ItemAcquired, AcquiredMessage);
 	}
 
 	if (SpawnId.IsNone())
