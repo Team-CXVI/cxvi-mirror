@@ -20,7 +20,6 @@
 #include "Camera/CameraComponent.h"
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
-#include "DrawDebugHelpers.h"
 #include "Components/PrimitiveComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterPlayer)
@@ -126,42 +125,6 @@ bool ACXCombatCharacterPlayer::PerformAimTrace(FHitResult& OutHit)
 	);
 
 	const FVector DebugEnd = bHit ? OutHit.ImpactPoint : TraceEnd;
-
-	DrawDebugLine(
-		World,
-		TraceStart,
-		TraceEnd,
-		bHit ? FColor::Green : FColor::Red,
-		false,
-		2.f,
-		0,
-		1.f
-	);
-
-	if (bHit)
-	{
-		UE_LOG(LogTemp, Display, 
-			TEXT("[자유조준] 명중: Actor=%s, Component=%s, Bone=%s"), 
-			*GetNameSafe(OutHit.GetActor()), 
-			*GetNameSafe(OutHit.GetComponent()), 
-			*OutHit.BoneName.ToString());
-
-
-		DrawDebugSphere(
-			World,
-			OutHit.ImpactPoint,
-			8.f,
-			12,
-			FColor::Yellow,
-			false,
-			2.f
-		);
-	}
-	else
-	{
-		UE_LOG(LogTemp, Display, TEXT("[자유조준] 명중 대상 없음"));
-	}
-
 
 	return bHit;
 }
