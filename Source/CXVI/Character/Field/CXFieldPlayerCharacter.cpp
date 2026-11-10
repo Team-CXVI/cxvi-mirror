@@ -23,6 +23,9 @@
 #include "AnimationWarpingLibrary.h"
 #include "MotionWarpingComponent.h"
 #include "CableComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "CXVI/Tags/CXGameplayTags.h"
+#include "CXVI/Foundation/Field/FieldMessage/CXFieldMessageData.h"
 
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXFieldPlayerCharacter)
@@ -113,6 +116,8 @@ void ACXFieldPlayerCharacter::BeginPlay()
 		);
 		RopeTraversalAbilityHandle = ASC->GiveAbility(RopeTraversalAbilitySpec);
 	}
+
+	PartyHealedListener = UCXGameplayMessageSubsystem::Get(this).RegisterListener(CXVIGameplayTags::Message_Field_PartyHealed, this, &ThisClass::HandlePartyHealed);
 }
 
 
@@ -123,6 +128,7 @@ void ACXFieldPlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		ASC->AbilityActivatedCallbacks.Remove(InteractionUIAbilityActivatedHandle);
 		ASC->AbilityEndedCallbacks.Remove(InteractionUIAbilityEndedHandle);
 	}
+	PartyHealedListener.Unregister();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -405,6 +411,25 @@ void ACXFieldPlayerCharacter::UnregisterNearByItem(ACXFieldItemPickup* Pickup)
 		return;
 	}
 	NearByItemPickup.Reset();
+}
+
+void ACXFieldPlayerCharacter::HandlePartyHealed(const FGameplayTag& InChannel, const FCXPartyHealedMessage& InMessage)
+{
+	PlayHealFX();
+}
+
+void ACXFieldPlayerCharacter::PlayHealFX()
+{
+	if (!HealFX)
+	{
+		return;
+	}
+
+	// 캐릭터를 따라다니도록 메시에 붙여 재생, 끝나면 자동 제거.
+	UNiagaraFunctionLibrary::SpawnSystemAttached(
+		HealFX, GetMesh(), HealFXSocket,
+		FVector::ZeroVector, FRotator::ZeroRotator,
+		EAttachLocation::SnapToTarget, /*bAutoDestroy*/ true);
 }
 
 void ACXFieldPlayerCharacter::PickupItem()
