@@ -35,6 +35,7 @@ namespace CXVIGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_ReactionAvailabilityChanged, "Message.Combat.ReactionAvailabilityChanged", "몬스터 행동 중 회피 / 패링 가능 여부 변경 (전투 매니저 -> UI)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Combat_ActionStarted, "Message.Combat.ActionStarted", "전투 캐릭터의 행동(공격 / 스킬 / 반격) 시작 알림 (전투 캐릭터 -> UI 등)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Field_ItemAcquired, "Message.Field.ItemAcquired", "필드 아이템 습득 알림 (필드 아이템 -> UI)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_Field_PartyHealed, "Message.Field.PartyHealed", "필드 파티 회복 알림 (포션 / 깃발 휴식 -> 플레이어 연출)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_PartyChanged,"Message.UserData.PartyChanged", "파티 데이터 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_InventoryChanged, "Message.UserData.InventoryChanged", "인벤토리 변경 (UI 갱신용)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Message_UserData_RequestAutoSave, "Message.UserData.RequestAutoSave", "자동 저장 요청 (데이터 반영이 끝난 뒤 방송)");

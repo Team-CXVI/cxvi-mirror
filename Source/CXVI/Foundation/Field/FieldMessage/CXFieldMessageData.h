@@ -25,3 +25,11 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Field")
 	TArray<FCXItemStack> Items;
 };
+
+// Message.Field.PartyHealed 태그로 전달하는 메시지 구조체
+// 필드에서 파티 HP를 회복했을 때 1회 방송 (포션 사용, 깃발 휴식). 회복 사실만 알림
+USTRUCT(BlueprintType)
+struct CXVI_API FCXPartyHealedMessage
+{
+	GENERATED_BODY()
+};
