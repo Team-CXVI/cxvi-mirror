@@ -29,6 +29,7 @@ class UCXActivatableWidget;
 * - 승리 메시지 : 전투 HUD를 닫고 승리 화면 Push -> 확인 입력 -> Pop
 * - 전멸 메시지 : 전투 HUD를 닫고 패배 화면 Push. 이후 이동은 패배 화면의 선택지가 처리 (Pop 없음)
 * - 도망 메시지 : 결과 화면 없이 바로 Pop
+* - 보스가 있는 전투에서 승리하면 결과(FCXCombatResult)의 bBossDefeated를 true로 전달 (필드 Scene이 클리어 화면 표시)
 * - 결과 화면을 띄울 수 없는 경우 : 바로 Pop. Exit에서 턴 정지 + 전투원 정리(화면이 가려진 뒤)
 */
 UCLASS()
@@ -80,6 +81,9 @@ private:
 
 	// 전투원을 생성한 아레나 (Exit에서 정리)
 	TWeakObjectPtr<ACXCombatArena> Arena;
+
+	// 적 중 보스가 있는 전투인지 (StartBattle에서 결정)
+	bool bBossBattle = false;
 
 	// 표시 중인 승리 / 패배 화면 (소유 객체는 루트 레이아웃의 Layer Stack)
 	TWeakObjectPtr<UCXActivatableWidget> ResultWidget;

@@ -207,6 +207,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int32 EarnedExp = 0;
 
+	// 보스가 있는 전투에서 승리했으면 true (필드 복귀 시 클리어 화면 표시 기준)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	bool bBossDefeated = false;
+
 	// 승리 시 파티원별 결과. 승리가 아니면 비어 있음
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	TArray<FCXCombatMemberResult> MemberResults;
