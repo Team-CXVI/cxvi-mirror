@@ -61,6 +61,9 @@ public:
 
 	const TArray<TWeakObjectPtr<ACXCombatCharacterBase>> GetUpcomingTurns() const;
 
+	// 현재 전투에서 도망이 가능한지 (턴 매니저 기준. 보스전이면 false)
+	bool CanFlee() const;
+
 #if !UE_BUILD_SHIPPING
 	// 디버그 전투 종료. 실제 종료와 같은 경로(HP / 경험치 반영 -> Message.Combat.End)로 진행
 	void DebugEndBattle(bool bInVictory);

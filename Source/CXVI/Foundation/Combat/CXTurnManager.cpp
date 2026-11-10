@@ -5,6 +5,7 @@
 
 #include "CXVI/Foundation/Combat/CXCombatMessageInterface.h"
 #include "CXVI/Character/Combat/CXCombatCharacterBase.h"
+#include "CXVI/Character/Combat/CXCombatCharacterEnemy.h"
 #include "AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
 
 #include "GameplayEffectTypes.h"
@@ -88,6 +89,13 @@ void UCXTurnManager::StartBattle(TArray<TObjectPtr<ACXCombatCharacterBase>> Play
 		EnemyCharacters.Add(Enemies[Index]);
 		BindTurnResponseDelegate(Enemies[Index]);
 		TurnOrderQueue.HeapPush(TurnOrder, FTurnOrderPriority{});
+
+		// 보스가 하나라도 있으면 도망 불가 (첫 턴 입력 모드가 바뀌기 전에 결정)
+		const ACXCombatCharacterEnemy* EnemyCharacter = Cast<ACXCombatCharacterEnemy>(Enemies[Index]);
+		if (EnemyCharacter && EnemyCharacter->IsBoss())
+		{
+			bFleeAllowed = false;
+		}
 	}
 
 	// 순서 정렬
@@ -142,6 +150,7 @@ void UCXTurnManager::ResetBattle()
 	CombatStartTimeSeconds = -1.f;
 	CurrentPhase = ECXCombatPhase::BeginPhase;
 	bIsFleeing = false;
+	bFleeAllowed = true;
 }
 
 //void UCXTurnManager::SortTurnOrder()
@@ -450,7 +459,9 @@ bool UCXTurnManager::ProcessTurnResponse(const FCXCombatMessageData& Response, F
 
 	case ECXCombatMessageType::WantFlee:
 	{
-		if (CurrentPhase != ECXCombatPhase::SelectActionPhase || 
+		// 보스전에서는 도망 불가
+		if (!bFleeAllowed ||
+			CurrentPhase != ECXCombatPhase::SelectActionPhase ||
 			Response.Character.Get() != CurrentTurnPlayer.Get() ||
 			!PlayerCharacters.Contains(CurrentTurnPlayer))
 		{
