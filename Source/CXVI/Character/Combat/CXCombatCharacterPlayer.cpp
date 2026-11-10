@@ -21,11 +21,20 @@
 #include "AbilitySystemComponent.h"
 #include "Abilities/GameplayAbility.h"
 #include "Components/PrimitiveComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatCharacterPlayer)
 
 ACXCombatCharacterPlayer::ACXCombatCharacterPlayer()
 {
+	static ConstructorHelpers::FObjectFinder<USoundBase> GreystoneDeathSound(
+		TEXT("/Game/ParagonGreystone/Audio/Wavs/Greystone_Effort_Death_012.Greystone_Effort_Death_012"));
+	static ConstructorHelpers::FObjectFinder<USoundBase> ShinbiDeathSound(
+		TEXT("/Game/ParagonShinbi/Characters/Heroes/Shinbi/Sounds/SoundCues/Shinbi_Effort_Death.Shinbi_Effort_Death"));
+	DeathSounds.Add(TEXT("Warrior"), GreystoneDeathSound.Object);
+	DeathSounds.Add(TEXT("Mage"), ShinbiDeathSound.Object);
+
 	SpringArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArm->SetupAttachment(RootComponent);
 	SpringArm->SetRelativeLocation(FVector(0.f, 30.f, 50.f));
@@ -80,6 +89,14 @@ ACXCombatCharacterPlayer::ACXCombatCharacterPlayer()
 	//}
 }
 
+
+void ACXCombatCharacterPlayer::PlayDeathPresentation()
+{
+	if (USoundBase* Sound = DeathSounds.FindRef(SkillRowPrefix))
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
+	}
+}
 
 void ACXCombatCharacterPlayer::Look(const FInputActionValue& Value)
 {

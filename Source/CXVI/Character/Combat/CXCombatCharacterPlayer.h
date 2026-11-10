@@ -69,6 +69,7 @@ protected:
 	virtual bool ActionPhase() override;
 
 	virtual void StartHitReactMontage() override;
+	virtual void PlayDeathPresentation() override;
 
 	// 원거리 공격 판단
 	//virtual bool ShouldApproachTarget() const override;
@@ -98,6 +99,9 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
 	TObjectPtr<UAnimMontage> HitReactMontage;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Combat|Audio")
+	TMap<FName, TObjectPtr<USoundBase>> DeathSounds;
 
 
 
