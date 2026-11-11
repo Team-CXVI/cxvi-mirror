@@ -41,6 +41,10 @@ struct FCXAttackHitData
 	// 캐릭터 방향을 기준으로 적용하는 위치 보정값
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit FX")
 	FVector HitFXOffset = FVector::ZeroVector;
+
+	// 이 타격에서 재생하는 FX의 균일 스케일
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit FX", meta = (ClampMin = "0.01"))
+	float HitFXScale = 1.0f;
 };
 
 UENUM(BlueprintType)
