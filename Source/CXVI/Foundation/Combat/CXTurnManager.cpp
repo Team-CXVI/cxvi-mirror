@@ -282,6 +282,14 @@ void UCXTurnManager::CompleteTurn()
 	CurrentTurnOrder = FTurnOrder{};
 
 	FindNextPlayer();
+
+	bWaitingToStartTurn = IsValid(CurrentTurnPlayer) && CurrentTurnPlayer->GetIsReturningToOrigin();
+
+	if (bWaitingToStartTurn)
+	{
+		return;
+	}
+
 	StartTurn();
 }
 
@@ -308,6 +316,17 @@ void UCXTurnManager::HandleTurnResponse(const FCXCombatMessageData& Response)
 	{
 		// 메시지가 왔는데 현재 턴플레이어가 아닌데 오는경우는 플레이어가 반격을 하는 상태
 
+	}
+
+	if (Response.MessageType == ECXCombatMessageType::ReturnedToOrigin)
+	{
+		if (bWaitingToStartTurn && Sender == CurrentTurnPlayer.Get())
+		{
+			bWaitingToStartTurn = false;
+			StartTurn();
+		}
+
+		return;
 	}
 
 	//SavedMessage.Character = Sender;

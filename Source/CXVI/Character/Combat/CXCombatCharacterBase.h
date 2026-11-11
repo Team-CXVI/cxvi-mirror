@@ -86,6 +86,7 @@ public:
 	FORCEINLINE bool GetWaitingForReturn() const { return bWaitingForReturn; }
 	FORCEINLINE bool CanParryIncomingAttack() const{return bIsDefenseTarget && bCanParryIncomingAttack;	}
 	FORCEINLINE TObjectPtr<class UAnimMontage> GetDashMontage() const { return DashMontage; }
+	FORCEINLINE bool GetIsReturningToOrigin() const{ return bIsReturningToOrigin; }
 
 
 

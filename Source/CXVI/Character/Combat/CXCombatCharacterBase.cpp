@@ -479,6 +479,11 @@ void ACXCombatCharacterBase::ReturnToOriginTransform()
 	bIsTurnPresentationActive = false;
 
 	bIsReturningToOrigin = false;
+
+	FCXCombatMessageData Response;
+	Response.Character = this;
+	Response.MessageType = ECXCombatMessageType::ReturnedToOrigin;
+	CombatMessageResponse(Response);
 }
 
 void ACXCombatCharacterBase::CancelCombatAbility()
@@ -778,6 +783,8 @@ void ACXCombatCharacterBase::TeleportToAttackLocation()
 void ACXCombatCharacterBase::ReturnToOriginLocation()
 {
 	SetActorTransform(OriginTransform);
+
+
 }
 
 bool ACXCombatCharacterBase::TryStartCombatAbility(FGameplayAbilitySpecHandle Handle)
@@ -804,9 +811,9 @@ bool ACXCombatCharacterBase::TryStartCombatAbility(FGameplayAbilitySpecHandle Ha
 	FVector Direction = Target->GetActorLocation() - GetActorLocation();
 	Direction.Z = 0.f;
 
-	if (!Direction.IsNearlyZero())
+	if (!Direction.IsNearlyZero() )
 	{
-		SetActorRotation(Direction.Rotation());
+		//SetActorRotation(Direction.Rotation());
 	}
 
 	// 새 행동에서는 다시 한번 마나 획득 가능

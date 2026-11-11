@@ -415,7 +415,7 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 
 			Parameters.Location =
 				FXLocation + Target->GetActorQuat().RotateVector(CurrentHit.HitFXOffset);
-
+			Parameters.RawMagnitude = CurrentHit.HitFXScale;
 			Parameters.Instigator = Attacker;
 			Parameters.EffectCauser = Attacker;
 

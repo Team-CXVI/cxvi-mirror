@@ -207,4 +207,8 @@ private:
 
 	// 이번 전투의 도망 가능 여부. 적 중 보스가 하나라도 있으면 false
 	bool bFleeAllowed = true;
+
+	// 턴시작중인사람이 행동중인경우 확인 플래그
+	bool bWaitingToStartTurn = false;
+
 };
