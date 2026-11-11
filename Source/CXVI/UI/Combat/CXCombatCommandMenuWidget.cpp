@@ -128,7 +128,9 @@ void UCXCombatCommandMenuWidget::RefreshItemSlots(const ACXCombatCharacterPlayer
 		if (ItemRow)
 		{
 			NameTexts[SlotIndex]->SetText(ItemRow->DisplayName);
-			DescriptionTexts[SlotIndex]->SetText(ItemRow->Description);
+			// TODO : 아이템 강화 레벨 출처가 정해지면 교체 (지금은 UseItem과 같은 고정값 1)
+			constexpr int32 ItemLevel = 1;
+			DescriptionTexts[SlotIndex]->SetText(ItemRow->FormatDescription(ItemLevel));
 			CountTexts[SlotIndex]->SetText(FText::Format(ItemCountFormat, FText::AsNumber(ItemCount)));
 		}
 		else if (!ItemId.IsNone())
