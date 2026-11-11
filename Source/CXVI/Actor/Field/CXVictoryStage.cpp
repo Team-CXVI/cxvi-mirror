@@ -2,8 +2,7 @@
 
 #include "CXVictoryStage.h"
 #include "Camera/CameraComponent.h"
-#include "Components/SkeletalMeshComponent.h"
-#include "Animation/AnimationAsset.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
@@ -19,31 +18,22 @@ ACXVictoryStage::ACXVictoryStage()
 
 	StageCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("StageCamera"));
 	StageCamera->SetupAttachment(Root);
-
-	DancerA = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("DancerA"));
-	DancerA->SetupAttachment(Root);
-
-	DancerB = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("DancerB"));
-	DancerB->SetupAttachment(Root);
-
-	BossDancer = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("BossDancer"));
-	BossDancer->SetupAttachment(Root);
-
-	// 춤추는 메시는 연출용이라 충돌 없음
-	for (USkeletalMeshComponent* Mesh : { DancerA.Get(), DancerB.Get(), BossDancer.Get() })
-	{
-		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	}
 }
 
 void ACXVictoryStage::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 에디터에서는 위치를 잡도록 보이고, 게임에서는 Play 전까지 숨긴다
-	DancerA->SetHiddenInGame(true);
-	DancerB->SetHiddenInGame(true);
-	BossDancer->SetHiddenInGame(true);
+	// 에디터에서는 위치를 잡도록 보이고, 게임에서는 Play 전까지 숨기고 충돌도 끈다
+	for (ACharacter* Dancer : { DancerA.Get(), DancerB.Get(), BossDancer.Get() })
+	{
+		if (IsValid(Dancer))
+		{
+			Dancer->SetActorHiddenInGame(true);
+			Dancer->SetActorEnableCollision(false);
+		}
+	}
+
 }
 
 void ACXVictoryStage::Play()
@@ -54,9 +44,14 @@ void ACXVictoryStage::Play()
 	}
 	bPlaying = true;
 
-	StartDance(DancerA, DanceA);
-	StartDance(DancerB, DanceB);
-	StartDance(BossDancer, BossDance);
+	// 배치된 댄서를 보이게 한다 (춤은 각 댄서 BP의 메시 설정으로 재생)
+	for (ACharacter* Dancer : { DancerA.Get(), DancerB.Get(), BossDancer.Get() })
+	{
+		if (IsValid(Dancer))
+		{
+			Dancer->SetActorHiddenInGame(false);
+		}
+	}
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
 	if (!IsValid(PC))
@@ -74,19 +69,4 @@ void ACXVictoryStage::Play()
 	PC->SetIgnoreLookInput(true);
 
 	PC->SetViewTargetWithBlend(this, CameraBlendTime);
-}
-
-void ACXVictoryStage::StartDance(USkeletalMeshComponent* InMesh, UAnimationAsset* InDance) const
-{
-	if (!IsValid(InMesh))
-	{
-		return;
-	}
-
-	InMesh->SetHiddenInGame(false);
-
-	if (IsValid(InDance))
-	{
-		InMesh->PlayAnimation(InDance, true);
-	}
 }
