@@ -19,6 +19,8 @@
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "Animation/AnimMontage.h"
 #include "NiagaraSystem.h"
+#include "Components/CapsuleComponent.h"      // 캡슐 반높이로 발밑 위치 계산
+#include "Components/SkeletalMeshComponent.h" // 가슴·머리 소켓의 월드 위치 조회
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXGameplayAbilityCombatBase)
 
@@ -394,7 +396,26 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 		{
 			FGameplayCueParameters Parameters;
 			Parameters.SourceObject = HitFXAsset;
-			Parameters.Location = Target->GetActorLocation();
+			
+			FVector FXLocation = Target->GetActorLocation();
+
+			if (CurrentHit.HitFXLocation == ECXHitFXLocation::Ground)
+			{
+				// 캡슐 중심에서 반높이만큼 내려 발밑 좌표를 구한다.
+				const UCapsuleComponent* TargetCapsule = Target->GetCapsuleComponent();
+				FXLocation = TargetCapsule->GetComponentLocation();
+				FXLocation.Z -= TargetCapsule->GetScaledCapsuleHalfHeight();
+			}
+			else if (const USkeletalMeshComponent* TargetMesh = Target->GetMesh();
+				TargetMesh && !CurrentHit.HitFXSocket.IsNone() &&
+				TargetMesh->DoesSocketExist(CurrentHit.HitFXSocket))
+			{
+				FXLocation = TargetMesh->GetSocketLocation(CurrentHit.HitFXSocket);
+			}
+
+			Parameters.Location =
+				FXLocation + Target->GetActorQuat().RotateVector(CurrentHit.HitFXOffset);
+
 			Parameters.Instigator = Attacker;
 			Parameters.EffectCauser = Attacker;
 
