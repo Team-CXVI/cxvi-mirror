@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 
 #include "Engine/TimerHandle.h"
+#include "Character/Combat/Data/CXJustTimingData.h"
 
 #include "CXJustTimingComponent.generated.h"
 
@@ -40,6 +41,7 @@ public:
     bool GetWindowProgress(int32 InHitNumber, int32 InTimingIndex, float& OutProgress) const;
 
 protected:
+    virtual void BeginPlay() override;
     void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 private:
@@ -51,6 +53,11 @@ private:
 
     // X는 타격 또는 연계 단계 번호, Y는 그 안의 판정 번호다.
     TMap<FIntPoint, FCXJustTimingWindow> Windows;
+
+    UPROPERTY(EditDefaultsOnly, Category = "Just Timing")
+    TObjectPtr<UCXJustTimingData> JustTimingData;
+
+    FCXJustTimingSettings TimingSettings;
 
 
 };
