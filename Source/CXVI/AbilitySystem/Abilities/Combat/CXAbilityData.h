@@ -8,6 +8,13 @@
 
 class UNiagaraSystem;
 
+UENUM(BlueprintType)
+enum class ECXHitFXLocation : uint8
+{
+	Body,
+	Ground
+};
+
 USTRUCT(BlueprintType)
 struct FCXAttackHitData
 {
@@ -23,6 +30,17 @@ struct FCXAttackHitData
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<UParticleSystem> HitCascadeFX;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit FX")
+	ECXHitFXLocation HitFXLocation = ECXHitFXLocation::Body;
+
+	// 몸에서 재생할 때 사용할 소켓. 비워두면 캐릭터 중심을 사용한다.
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit FX")
+	FName HitFXSocket = NAME_None;
+
+	// 캐릭터 방향을 기준으로 적용하는 위치 보정값
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hit FX")
+	FVector HitFXOffset = FVector::ZeroVector;
 };
 
 UENUM(BlueprintType)
