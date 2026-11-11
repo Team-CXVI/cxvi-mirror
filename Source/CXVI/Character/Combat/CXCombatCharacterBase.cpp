@@ -54,6 +54,8 @@ ACXCombatCharacterBase::ACXCombatCharacterBase()
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, -100.0f), FRotator(0.0f, -90.0f, 0.0f));
 	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 	GetMesh()->SetCollisionProfileName(TEXT("NoCollision"));
+	// 라이팅 채널 : 0(기본 라이트) + 1(아군 전용 라이트, 아레나의 DL_*_PlayerKey). 몬스터는 ACXCombatCharacterEnemy에서 0 + 2로 덮어씀
+	GetMesh()->SetLightingChannels(true, true, false);
 
 	// Widget
 	HpBar = CreateDefaultSubobject<UWidgetComponent>(TEXT("HpBar"));
