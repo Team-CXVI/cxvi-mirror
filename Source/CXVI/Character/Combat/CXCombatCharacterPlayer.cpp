@@ -405,6 +405,19 @@ bool ACXCombatCharacterPlayer::ExecuteCombatAbility()
 	}
 }
 
+void ACXCombatCharacterPlayer::BeginTurnPhase()
+{
+	if (HasAuthority() && IsValid(ASC) && ASC->GetSet<UCXCombatPlayerAttributeSet>())
+	{
+		const FGameplayAttribute APAttribute = UCXCombatPlayerAttributeSet::GetAPAttribute();
+		const float BaseAP = ASC->GetNumericAttributeBase(APAttribute);
+
+		ASC->SetNumericAttributeBase(APAttribute, BaseAP + 1.f);
+	}
+
+	Super::BeginTurnPhase();
+}
+
 void ACXCombatCharacterPlayer::SelectActionPhase()
 {
 	// 커맨드 폰의 SubmitAction() 기다리는 중
