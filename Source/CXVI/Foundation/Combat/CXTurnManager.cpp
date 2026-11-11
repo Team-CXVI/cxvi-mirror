@@ -283,11 +283,14 @@ void UCXTurnManager::CompleteTurn()
 
 	FindNextPlayer();
 
-	if (!CurrentTurnPlayer->GetIsReturningToOrigin())
+	bWaitingToStartTurn = IsValid(CurrentTurnPlayer) && CurrentTurnPlayer->GetIsReturningToOrigin();
+
+	if (bWaitingToStartTurn)
 	{
-		bWaitingToStartTurn = true;
-		StartTurn();
+		return;
 	}
+
+	StartTurn();
 }
 
 void UCXTurnManager::HandleTurnResponse(const FCXCombatMessageData& Response)
