@@ -5,6 +5,7 @@
 #include "CXVI/Tags/CXFieldTags.h"
 
 #include "AbilitySystemComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/KismetSystemLibrary.h"
 
@@ -17,6 +18,8 @@ ACXFieldCharacterBase::ACXFieldCharacterBase()
 	// ASC 생성.
 	ASC = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("ASC"));
 
+	// 라이팅 채널 : 0(기본 라이트) + 1(필드 캐릭터 전용 라이트, 필드 레벨의 DL_Field_CharacterKey). 필드 적도 같은 채널
+	GetMesh()->SetLightingChannels(true, true, false);
 
 }
 
