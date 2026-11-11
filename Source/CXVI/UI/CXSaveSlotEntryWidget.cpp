@@ -63,12 +63,24 @@ void UCXSaveSlotEntryWidget::ShowEmptySlot()
 
 void UCXSaveSlotEntryWidget::RefreshLevel(const FCXSaveHeader& InHeader)
 {
-	// TODO : 임시. 레벨 표시 이름의 위치가 정해지면 교체 (지금은 레벨 정의의 에셋 이름)
-	LevelNameText->SetText(FText::FromName(InHeader.LevelId.PrimaryAssetName));
-
+	// 레벨 이름 / 이미지 모두 저장된 LevelId의 레벨 정의에서 읽음
 	const UCXLevelTransitionSubsystem* LevelTransition = UCXLevelTransitionSubsystem::TryGet(this);
 	const UCXLevelDefinition* LevelDefinition = LevelTransition ? LevelTransition->LoadLevelDefinition(InHeader.LevelId) : nullptr;
-	if (nullptr == LevelDefinition || LevelDefinition->PreviewImage.IsNull())
+	if (nullptr == LevelDefinition)
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[%s] 레벨 정의를 찾을 수 없습니다. [%s]"), *GetName(), *InHeader.LevelId.ToString());
+		LevelNameText->SetText(FText::GetEmpty());
+		LevelImage->SetVisibility(ESlateVisibility::Hidden);
+		return;
+	}
+
+	if (LevelDefinition->DisplayName.IsEmpty())
+	{
+		UE_LOG(LogCXUI, Warning, TEXT("[%s] 레벨 정의에 DisplayName이 비어 있습니다. [%s]"), *GetName(), *InHeader.LevelId.ToString());
+	}
+	LevelNameText->SetText(LevelDefinition->DisplayName);
+
+	if (LevelDefinition->PreviewImage.IsNull())
 	{
 		LevelImage->SetVisibility(ESlateVisibility::Hidden);
 		return;

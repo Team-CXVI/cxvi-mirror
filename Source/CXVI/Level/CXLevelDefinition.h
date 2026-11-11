@@ -43,6 +43,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Level")
 	TSoftObjectPtr<UWorld> Level;
 
+	// 저장 슬롯에 표시할 레벨 이름 (String Table 연결). 비어 있으면 표시하지 않음
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
+	FText DisplayName;
+
 	// 저장 슬롯에 표시할 레벨 대표 이미지. 비어 있으면 표시하지 않음
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "UI")
 	TSoftObjectPtr<UTexture2D> PreviewImage;
