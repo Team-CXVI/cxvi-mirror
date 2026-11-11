@@ -16,6 +16,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/WidgetComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Animation/AnimInstance.h" 
 #include "Animation/AnimMontage.h"
 #include "AbilitySystemComponent.h"
@@ -329,4 +330,18 @@ void ACXCombatCharacterEnemy::StartHitReactMontage()
 		return;
 	}
 	AnimInstance->Montage_Play(HitReactMontage);
+}
+
+void ACXCombatCharacterEnemy::PlayDeathPresentation()
+{
+	USkeletalMeshComponent* BossMesh = GetMesh();
+	if (!IsBoss() || !BossMesh || !BossMesh->GetPhysicsAsset())
+	{
+		return;
+	}
+
+	GetCharacterMovement()->DisableMovement();
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BossMesh->SetCollisionProfileName(TEXT("Ragdoll"));
+	BossMesh->SetSimulatePhysics(true);
 }

@@ -386,6 +386,7 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 		UObject* HitFXAsset = CurrentHit.HitCascadeFX.Get();
 		if (!IsValid(HitFXAsset))
 		{
+
 			HitFXAsset = CurrentHit.HitFX.Get();
 		}
 
@@ -396,6 +397,10 @@ void UCXGameplayAbilityCombatBase::OnAttackEvent(FGameplayEventData Payload)
 			Parameters.Location = Target->GetActorLocation();
 			Parameters.Instigator = Attacker;
 			Parameters.EffectCauser = Attacker;
+
+			UE_LOG(LogTemp, Display, TEXT("[HitFX] Asset=%s Class=%s"),
+				*GetPathNameSafe(HitFXAsset),
+				*GetNameSafe(HitFXAsset->GetClass()));
 
 			TargetASC->ExecuteGameplayCue(
 				CXVIGameplayTags::GameplayCue_Combat_Hit,

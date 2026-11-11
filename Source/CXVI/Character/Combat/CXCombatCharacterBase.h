@@ -113,6 +113,7 @@ protected:
 
 	virtual void StartDodgeMontage() {}
 	virtual void StartHitReactMontage() {}
+	virtual void PlayDeathPresentation() {}
 	// Inherited via IAbilitySystemInterface
 	
 	UFUNCTION(BlueprintImplementableEvent)
