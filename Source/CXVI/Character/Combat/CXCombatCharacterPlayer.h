@@ -64,6 +64,7 @@ protected:
 
 	virtual bool ExecuteCombatAbility() override;
 
+	virtual void BeginTurnPhase() override;
 	virtual void SelectActionPhase() override;
 	virtual void SelectTargetPhase() override;
 	virtual bool ActionPhase() override;

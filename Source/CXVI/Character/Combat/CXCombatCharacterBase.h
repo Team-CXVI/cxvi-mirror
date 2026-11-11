@@ -157,7 +157,7 @@ protected:
 	void ProcessMessage(const ECXCombatPhase& CurPhase);
 
 	// 명령 실행 함수.
-	void BeginTurnPhase();
+	virtual void BeginTurnPhase();
 	void BeforeSelectPhase();
 	virtual void SelectActionPhase();
 	virtual void SelectTargetPhase();
