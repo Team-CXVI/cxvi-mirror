@@ -29,6 +29,9 @@ protected:
 	virtual void SetupSceneInput() override;
 
 private:
+	// 인카운터에 보스 적 정의(bIsBoss)가 있는지
+	bool IsBossEncounter(FName InEncounterId) const;
+
 	// 보스 클리어 화면을 UI.Layer.GameMenu에 Push
 	void ShowGameClearScreen();
 };
