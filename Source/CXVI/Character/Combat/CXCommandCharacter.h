@@ -172,6 +172,9 @@ private:
 	// 마지막으로 전송한 커맨드 입력 가능 여부
 	bool bCommandAvailable = false;
 
+	// 마지막으로 전송한 도망 가능 여부
+	bool bFleeAvailable = false;
+
 	// 마지막으로 전송한 Command Menu 상태
 	bool bCommandMenuActive = false;
 	bool bLastCommandMenuAimMode = false;

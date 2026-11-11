@@ -79,6 +79,12 @@ UCXCombatantViewModel* UCXCombatViewModel::CreateCombatantViewModel(const AActor
 
 	UCXCombatantViewModel* ViewModel = NewObject<UCXCombatantViewModel>(this);
 	ViewModel->Bind(ASC);
+
+	if (const ACXCombatCharacterBase* Character = Cast<ACXCombatCharacterBase>(InCombatant))
+	{
+		ViewModel->SetPortrait(FindPortrait(*Character));
+	}
+
 	return ViewModel;
 }
 
@@ -123,7 +129,13 @@ void UCXCombatViewModel::RefreshTurnOrder()
 
 TSoftObjectPtr<UTexture2D> UCXCombatViewModel::FindPortrait(const ACXCombatCharacterBase& InCharacter) const
 {
-	// TODO : 적 전용 데이터가 정해지면 적은 여기서 분기
+	// 스폰 시 정의 에셋에서 받은 초상화 (파티원 / 적 공통)
+	if (!InCharacter.GetPortrait().IsNull())
+	{
+		return InCharacter.GetPortrait();
+	}
+
+	// 스폰 정보 없이 생성된 경우(클래스 직접 지정 테스트 등) BP에 지정된 CharacterId로 조회
 	const FPrimaryAssetId CharacterId = InCharacter.GetCharacterId();
 	if (!CharacterId.IsValid())
 	{

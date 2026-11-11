@@ -55,6 +55,7 @@ protected:
 
 	virtual void StartDodgeMontage() override;
 	virtual void StartHitReactMontage() override;
+	virtual void PlayDeathPresentation() override;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
 	TObjectPtr<UAnimMontage> DodgeMontage;

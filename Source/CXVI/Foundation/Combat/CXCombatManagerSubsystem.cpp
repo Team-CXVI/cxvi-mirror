@@ -69,6 +69,11 @@ const TArray<TWeakObjectPtr<ACXCombatCharacterBase>> UCXCombatManagerSubsystem::
 	return TurnManager->GetUpcomingTurns();
 }
 
+bool UCXCombatManagerSubsystem::CanFlee() const
+{
+	return IsValid(TurnManager) && TurnManager->CanFlee();
+}
+
 void UCXCombatManagerSubsystem::PostInitialize()
 {
 	Super::PostInitialize();
@@ -79,6 +84,7 @@ void UCXCombatManagerSubsystem::PostInitialize()
 	TurnManager->OnPlayerInputEnabledChanged.AddUObject(this, &ThisClass::HandlePlayerInputModeChanged);
 	TurnManager->OnUpcomingTurnsChanged.AddUObject(this, &ThisClass::HandleUpcomingTurnsChanged);
 	TurnManager->OnReactionAvailabilityChanged.AddUObject(this, &ThisClass::HandleReactionAvailabilityChanged);
+	TurnManager->OnAllCombatActionsEnded.AddUObject(this, &ThisClass::HandleAllCombatActionsEnded);
 }
 
 bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& InEnterCombatParams, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InPlayerClasses, const TArray<TSubclassOf<ACXCombatCharacterBase>>& InEnemyClasses)
@@ -150,7 +156,8 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.InitialAttributes.MaxHealth = MaxHealth;
 			Entry.InitialAttributes.CurrentHealth = Member.CurrentHealth;
 			Entry.SkillRowPrefix = Definition->SkillRowPrefix;
-			
+			Entry.Portrait = Definition->Portrait;
+
 			FCXInitialAttributes& Stats = Entry.InitialAttributes;
 
 			Stats.CombatSpeed = GameplayData.EvaluateCharacterStat(Definition->StatRowPrefix, "CombatSpeed", Member.Level);
@@ -232,6 +239,7 @@ bool UCXCombatManagerSubsystem::RequestStartBattle(const FCXCombatEnterParams& I
 			Entry.CharacterClass = Definition->CombatCharacterClass;
 			Entry.bIsBoss = Definition->bIsBoss;
 			Entry.DisplayName = Definition->DisplayName;
+			Entry.Portrait = Definition->Portrait;
 
 			// 몬스터가 사용할 스킬을 같이 넘겨줌
 			for (const FCXEnemySkillChoice& Choice : Definition->Skills)
@@ -618,4 +626,23 @@ void UCXCombatManagerSubsystem::HandleReactionAvailabilityChanged(bool bInDodgeA
 	Message.bParryAvailable = bInParryAvailable;
 
 	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Combat_ReactionAvailabilityChanged, Message);
+}
+
+void UCXCombatManagerSubsystem::HandleAllCombatActionsEnded(ACXCombatCharacterBase* TurnCharacter)
+{
+	const ACXCombatArena* Arena = GetCombatArena();
+
+	const ACXCombatCharacterEnemy* TurnEnemy =
+		Cast<ACXCombatCharacterEnemy>(TurnCharacter);
+	if (!IsValid(TurnEnemy))
+	{
+		return;
+	}
+
+	const FName EnemyAttackPreset = TurnEnemy->IsBoss()
+		? FName(TEXT("BossMonster.Attack"))
+		: FName(TEXT("Monster.Attack"));
+
+	// 기존 적 공격 요청과 동일하게 아레나를 기준으로 구도를 잡는다.
+	RequestCameraPreset(EnemyAttackPreset);
 }

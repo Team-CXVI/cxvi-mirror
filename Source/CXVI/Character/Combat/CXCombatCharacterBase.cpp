@@ -186,6 +186,8 @@ void ACXCombatCharacterBase::NotifyBattleAbilityEnded(FGameplayAbilitySpecHandle
 	bDoingAction = false;
 	UE_LOG(LogTemp, Display, TEXT("%s : 행동 종료"), *GetName());
 
+
+
 	// BT에 공격 종료 알림
 	OnCombatAbilityFinished.Broadcast(bWasCancelled);
 
@@ -225,9 +227,18 @@ UAbilitySystemComponent* ACXCombatCharacterBase::GetAbilitySystemComponent() con
 
 void ACXCombatCharacterBase::OnOutOfHealthCpp(AActor* InInstigator)
 {
+	if (!bIsCharacterAlive)
+	{
+		return;
+	}
+
 	HpBar->SetVisibility(false);
 
 	bIsCharacterAlive = false;
+	if (HasActorBegunPlay())
+	{
+		PlayDeathPresentation();
+	}
 }
 
 void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InDamageData)
@@ -236,10 +247,14 @@ void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InD
 	{
 		return;
 	}
+	NextDefenseAllowedTime = 0.f;
 
 	BroadcastDamageResult(InDamageData.Instigator, InDamageData.bIsCritical ? ECXDamageResult::Critical : ECXDamageResult::Hit, InDamageData.Amount);
 
-	StartHitReactMontage();
+	if (CharacterAttributeSet->GetHealth() > 0.f)
+	{
+		StartHitReactMontage();
+	}
 
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InDamageData.Instigator);
 
@@ -460,6 +475,8 @@ void ACXCombatCharacterBase::ReturnToOriginTransform()
 	SetActorRotation(OriginTransform.GetRotation().Rotator());
 
 	bIsTurnPresentationActive = false;
+
+	bIsReturningToOrigin = false;
 }
 
 void ACXCombatCharacterBase::CancelCombatAbility()
@@ -514,7 +531,7 @@ bool ACXCombatCharacterBase::BasicAttackAbility()
 
 bool ACXCombatCharacterBase::DodgeAbility()
 {
-	if (!IsValid(ASC) || !bIsCharacterAlive)
+	if (!IsValid(ASC) || !bIsCharacterAlive || bIsReturningToOrigin)
 	{
 		return false;
 	}
@@ -565,7 +582,8 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		bDoingAction = true;
 
 		const double PreviousDefenseAllowedTime = NextDefenseAllowedTime;
-		NextDefenseAllowedTime = Now + (bIncomingAttackInProgress ? 2.0 : 1.0);
+		constexpr double CooldownSeconds = 1.0;
+		NextDefenseAllowedTime = Now + CooldownSeconds;
 
 		if (!ASC->TryActivateAbility(Handle))
 		{
@@ -585,7 +603,7 @@ bool ACXCombatCharacterBase::DodgeAbility()
 
 bool ACXCombatCharacterBase::ParryAbility()
 {
-	if (!IsValid(ASC) || !bIsCharacterAlive)
+	if (!IsValid(ASC) || !bIsCharacterAlive || bIsReturningToOrigin)
 	{
 		return false;
 	}
@@ -715,6 +733,14 @@ bool ACXCombatCharacterBase::CounterAbility()
 		ExecutingCombatAbility = Handle;
 		CurrentActivatingHandles.AddUnique(Handle);
 		bDoingAction = true;
+
+
+		if (const UCXCombatManagerSubsystem* CombatManager =
+			UCXCombatManagerSubsystem::TryGet(this))
+		{
+			CombatManager->RequestCameraPreset(TEXT("Counter.Action"), this);
+		}
+
 
 		if (!ASC->TryActivateAbility(Handle))
 		{
@@ -980,6 +1006,7 @@ void ACXCombatCharacterBase::ReturnPhase()
 		return;
 	}
 
+	bIsReturningToOrigin = true;
 	UE_LOG(LogTemp, Display, TEXT("%s: 복귀 페이즈 진입, 복귀 허가"), *GetName());
 
 }

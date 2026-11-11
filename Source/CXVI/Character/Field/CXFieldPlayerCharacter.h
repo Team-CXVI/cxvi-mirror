@@ -6,6 +6,7 @@
 #include "CXFieldCharacterBase.h"
 #include "CXVI/Foundation/Scene/CXSceneSuspendable.h"
 #include "CXVI/Actor/Field/Interactions/CXRopeTraversalActor.h"
+#include "CXVI/Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 
 #include "CXFieldPlayerCharacter.generated.h"
 
@@ -17,6 +18,8 @@ class UCableComponent;
 class ACXExpeditionFlag;
 class ACXGrapplingHookTriggerBox;
 class ACXFieldItemPickup;
+class UNiagaraSystem;
+struct FCXPartyHealedMessage;
 struct FInputActionValue;
 
 
@@ -69,6 +72,22 @@ public:
 
 	// 벗어난(또는 제거된) 필드 아이템을 획득 후보에서 제거.
 	void UnregisterNearByItem(ACXFieldItemPickup* Pickup);
+
+protected:
+	// Message.Field.PartyHealed(포션 사용, 깃발 휴식)를 받으면 회복 연출 재생.
+	void HandlePartyHealed(const FGameplayTag& InChannel, const FCXPartyHealedMessage& InMessage);
+	FCXGameplayMessageListenerHandle PartyHealedListener;
+
+	// HealFX를 메시에 붙여 재생 (비어 있으면 무시).
+	void PlayHealFX();
+
+	// 회복 시 캐릭터에 붙여 재생할 이펙트.
+	UPROPERTY(EditDefaultsOnly, Category = "Heal|FX")
+	TObjectPtr<UNiagaraSystem> HealFX;
+
+	// 이펙트를 붙일 메시 소켓 (None이면 메시 원점 = 발밑).
+	UPROPERTY(EditDefaultsOnly, Category = "Heal|FX")
+	FName HealFXSocket = NAME_None;
 
 	// 로프 섹션.
 public:

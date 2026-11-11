@@ -6,8 +6,26 @@
 #include <Blueprint/WidgetTree.h>
 #include <Components/PanelWidget.h>
 #include <Components/Image.h>
+#include <Engine/Texture2D.h>
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCombatantEntryWidget)
+
+void UCXCombatantEntryWidget::SetPortrait(TSoftObjectPtr<UTexture2D> InPortrait)
+{
+	if (nullptr == PortraitImage)
+	{
+		return;
+	}
+
+	// 지정되지 않은 경우 이전에 표시하던 초상화가 남지 않도록 비움
+	if (InPortrait.IsNull())
+	{
+		PortraitImage->SetBrushResourceObject(nullptr);
+		return;
+	}
+
+	PortraitImage->SetBrushFromSoftTexture(InPortrait);
+}
 
 void UCXCombatantEntryWidget::SetCurrentAP(float InValue)
 {

@@ -160,6 +160,10 @@ public:
 	// 내 턴의 행동 선택 메뉴일 때 true
 	UPROPERTY(BlueprintReadOnly, Category = "Combat")
 	bool bAvailable = false;
+
+	// bAvailable이면서 이번 전투에서 도망이 가능할 때 true (보스전이면 false)
+	UPROPERTY(BlueprintReadOnly, Category = "Combat")
+	bool bFleeAvailable = false;
 };
 
 /**

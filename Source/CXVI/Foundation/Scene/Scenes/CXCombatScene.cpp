@@ -134,6 +134,9 @@ bool UCXCombatScene::StartBattle(const FCXSceneContext& InContext)
 		}
 	}
 
+	// 승리 결과의 보스 처치 여부에 사용
+	bBossBattle = nullptr != Boss;
+
 	// 전투원들의 ViewModel을 생성
 	CombatViewModel->SetCombatants(CombatArena->GetPlayers(), Boss);
 
@@ -181,9 +184,10 @@ void UCXCombatScene::HandleCombatEnded(const FGameplayTag& InChannel, const FCXC
 	Result.bVictory = InMessage.bVictory;
 	Result.EarnedExp = InMessage.EarnedExp;
 	Result.MemberResults = InMessage.MemberResults;
+	Result.bBossDefeated = InMessage.bVictory && bBossBattle;
 
-	UE_LOG(LogCXScene, Display, TEXT("[전투 결과] 승리=%d 전멸=%d 획득 EXP=%d"),
-		Result.bVictory, InMessage.bPartyWiped, Result.EarnedExp);
+	UE_LOG(LogCXScene, Display, TEXT("[전투 결과] 승리=%d 전멸=%d 보스 처치=%d 획득 EXP=%d"),
+		Result.bVictory, InMessage.bPartyWiped, Result.bBossDefeated, Result.EarnedExp);
 
 	// 승리도 전멸도 아니면 도망. 결과 화면 없이 바로 복귀
 	bool bShown = false;

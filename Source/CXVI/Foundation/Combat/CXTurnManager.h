@@ -13,6 +13,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerInputEnabledChanged, ECXCombatInput
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FCXOnBattleEnded, bool /*bVictory*/, bool /*bPartyWiped*/, double /*ElapsedSeconds*/);
 DECLARE_MULTICAST_DELEGATE(FCXOnUpcomingTurnsChanged);
 DECLARE_MULTICAST_DELEGATE_TwoParams(FCXOnReactionAvailabilityChanged, bool /*bDodgeAvailable*/, bool /*bParryAvailable*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FCXOnAllCombatActionsEnded, ACXCombatCharacterBase*);
 
 class ACXCombatCharacterBase;
 struct FOnAttributeChangeData;
@@ -66,6 +67,8 @@ public:
 
 	FCXOnBattleEnded OnBattleEnded;
 
+	FCXOnAllCombatActionsEnded OnAllCombatActionsEnded;
+
 	// 예측 턴 목록을 다시 계산했을 때 호출
 	FCXOnUpcomingTurnsChanged OnUpcomingTurnsChanged;
 
@@ -80,6 +83,9 @@ public:
 	const TArray<TWeakObjectPtr<ACXCombatCharacterBase>>& GetUpcomingTurns() const { return UpcomingTurns; }
 
 	void SetTurnPreviewCount(int32 NewCount);
+
+	// 이번 전투에서 도망이 가능한지. 보스가 있는 전투면 false (StartBattle에서 결정)
+	FORCEINLINE bool CanFlee() const { return bFleeAllowed; }
 
 private:
 
@@ -198,4 +204,7 @@ private:
 	int32 TurnPreviewCount = 8;
 
 	bool bIsFleeing = false;
+
+	// 이번 전투의 도망 가능 여부. 적 중 보스가 하나라도 있으면 false
+	bool bFleeAllowed = true;
 };

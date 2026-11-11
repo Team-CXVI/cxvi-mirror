@@ -31,6 +31,17 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Recovery")
 	TArray<float> RecoveryValues;
 
+	// {Recovery} 인자에 강화 레벨의 회복량 표시값이 들어감 (FormatDescription)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Item", meta = (MultiLine = "true"))
 	FText Description;
+
+public:
+	// 강화 레벨(1부터)의 회복량 원본 값. 칸이 없거나 유한수가 아니면 false
+	bool TryGetRecoveryValue(int32 InItemLevel, float& OutValue) const;
+
+	// Description의 {Recovery}를 강화 레벨의 회복량 표시값으로 채운 설명
+	// - HealingTint : 최대 HP 비율(0~1) → % 정수 (×100, 반올림)
+	// - EnergyTint  : 고정 회복량 → 정수 (반올림)
+	// - 그 외 타입 / 값 없음 : Description 원문
+	FText FormatDescription(int32 InItemLevel) const;
 };

@@ -4,6 +4,7 @@
 #include "UI/Field/CXFlagMenuWidget.h"
 
 #include "Foundation/Field/FieldEnemySpawning/CXFieldEnemySubsystem.h"
+#include "Foundation/Field/FieldMessage/CXFieldMessageData.h"
 #include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "UI/CXUIManagerSubsystem.h"
@@ -78,6 +79,9 @@ void UCXFlagMenuWidget::HandleRestClicked()
 			UserData.SetMemberHealth(MemberIndex, MaxHealth);
 		}
 	}
+
+	// 회복 알림 (연출은 받는 쪽이 처리)
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Field_PartyHealed, FCXPartyHealedMessage());
 
 	// 회복 결과를 확인 버튼 하나짜리 팝업으로 알림 (메뉴는 닫지 않음)
 	if (UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this))

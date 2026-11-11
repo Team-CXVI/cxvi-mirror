@@ -6,10 +6,16 @@
 #include "CXVI/Character/Field/CXFieldEnemy.h"
 #include "CXVI/Foundation/Field/FieldEnemySpawning/CXFieldEnemySubsystem.h"
 #include "CXVI/Foundation/Field/FieldEnemySpawning/CXFieldEnemySpawner.h"
-#include "CXVI/Foundation/Scene/CXSceneSubsystem.h"
+
 #include "CXVI/Foundation/GameplayData/CXGameplayDataSubsystem.h"
 #include "CXVI/Foundation/UserData/CXEnemyDefinition.h"
 #include "CXVI/Actor/Field/CXVictoryStage.h"
+#include "Foundation/Scene/CXSceneSubsystem.h"
+#include "Tags/CXGameplayTags.h"
+#include "UI/CXActivatableWidget.h"
+#include "UI/CXUIManagerSubsystem.h"
+#include "UI/CXUISettings.h"
+
 #include "EngineUtils.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXFieldScene)
@@ -23,6 +29,12 @@ void UCXFieldScene::OnResume(const FCXSceneContext& InContext)
 	if (nullptr == Result)
 	{
 		return;
+	}
+
+	// 스포너와 관계없이 표시해야 하므로 필드 적 처리보다 먼저 확인
+	if (Result->bVictory && Result->bBossDefeated)
+	{
+		ShowGameClearScreen();
 	}
 
 	UWorld* World = GetWorld();
@@ -107,4 +119,22 @@ void UCXFieldScene::OnExit()
 void UCXFieldScene::SetupSceneInput()
 {
 	Super::SetupSceneInput();
+}
+
+void UCXFieldScene::ShowGameClearScreen()
+{
+	UCXUIManagerSubsystem* UIManager = UCXUIManagerSubsystem::TryGet(this);
+	if (nullptr == UIManager)
+	{
+		return;
+	}
+
+	const TSubclassOf<UCXActivatableWidget> WidgetClass = GetDefault<UCXUISettings>()->GameClearClass.LoadSynchronous();
+	if (nullptr == WidgetClass)
+	{
+		UE_LOG(LogCXScene, Warning, TEXT("FieldScene : 클리어 화면 클래스가 지정되지 않았습니다. (Project Settings > Game > CXVI UI)"));
+		return;
+	}
+
+	UIManager->PushWidgetToLayer<UCXActivatableWidget>(CXVIGameplayTags::UI_Layer_GameMenu, WidgetClass);
 }

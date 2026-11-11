@@ -6,6 +6,9 @@
 #include "Foundation/GameplayData/CXGameplayDataSettings.h"
 #include "Foundation/UserData/CXUserDataSubsystem.h"
 #include "UI/CXUIManagerSubsystem.h"
+#include "Foundation/Field/FieldMessage/CXFieldMessageData.h"
+#include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
+#include "Tags/CXGameplayTags.h"
 
 #include <Components/Image.h>
 #include <Materials/MaterialInstanceDynamic.h>
@@ -187,6 +190,8 @@ void UCXPotionSlotWidget::HandleUsePotion()
 		UserData->SetMemberHealth(Index, Party[Index].CurrentHealth + UserData->GetMemberMaxHealth(Index) * 0.5f);
 	}
 
+	// 회복 알림 (연출은 받는 쪽이 처리)
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_Field_PartyHealed, FCXPartyHealedMessage());
 
 
 	UE_LOG(LogCXUI, Log, TEXT("Potion used. Remaining: %d"), UserData->GetItemCount(PotionItemId));

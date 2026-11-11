@@ -12,6 +12,7 @@ class ACXCombatArena;
 class ACXCommandCharacter;
 class UCXEnemyDefinition;
 class UCXGameplayAbilityCombatBase;
+class UTexture2D;
 
 //DECLARE_LOG_CATEGORY_EXTERN(LogCXCombat, Log, All);
 
@@ -136,6 +137,10 @@ struct CXVI_API FCXCombatSpawnEntry
 	// 적 전용. UCXEnemyDefinition에서 복사
 	UPROPERTY()
 	FText DisplayName;
+
+	// UI 초상화. 파티원은 UCXCharacterDefinition, 적은 UCXEnemyDefinition에서 복사 (경로만 담음)
+	UPROPERTY()
+	TSoftObjectPtr<UTexture2D> Portrait;
 };
 
 // 필드 -> 전투 (FCXSceneContext Payload)
@@ -206,6 +211,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
 	int32 EarnedExp = 0;
+
+	// 보스가 있는 전투에서 승리했으면 true (필드 복귀 시 클리어 화면 표시 기준)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
+	bool bBossDefeated = false;
 
 	// 승리 시 파티원별 결과. 승리가 아니면 비어 있음
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat")
