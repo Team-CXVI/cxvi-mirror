@@ -14,7 +14,7 @@
 
 namespace
 {
-    constexpr float TimingWindowDurationSeconds = 0.8f;
+    constexpr float TimingWindowDurationSeconds = 0.6f;
     constexpr float TimingSuccessStartRatio = 0.75f;
     constexpr float TimingSuccessEndRatio = 1.0f;
 }
@@ -180,6 +180,23 @@ bool UCXJustTimingComponent::GetWindowProgress(int32 InHitNumber, int32 InTiming
         FMath::Clamp(Elapsed / TimingWindowDurationSeconds, 0.0, 1.0));
 
     return true;
+}
+
+void UCXJustTimingComponent::BeginPlay()
+{
+    Super::BeginPlay();
+
+    if (IsValid(JustTimingData))
+    {
+        TimingSettings = JustTimingData->Settings;
+    }
+
+    TimingSettings.WindowDurationSeconds =
+        FMath::Max(0.01f, TimingSettings.WindowDurationSeconds);
+    TimingSettings.SuccessStartRatio =
+        FMath::Clamp(TimingSettings.SuccessStartRatio, 0.f, 1.f);
+    TimingSettings.SuccessEndRatio =
+        FMath::Clamp(TimingSettings.SuccessEndRatio, TimingSettings.SuccessStartRatio, 1.f);
 }
 
 void UCXJustTimingComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
