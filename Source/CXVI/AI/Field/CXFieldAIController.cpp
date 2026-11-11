@@ -14,9 +14,7 @@
 
 ACXFieldAIController::ACXFieldAIController()
 {
-	BBAsset = CreateDefaultSubobject<UBlackboardData>(TEXT("BlackboardData"));
-
-	BTAsset = CreateDefaultSubobject<UBehaviorTree>(TEXT("BehaviorTree"));
+	// BB / BT는 외부 에셋 참조라 서브오브젝트로 만들지 않음 (BP_CXFieldEnemyAIController에서 지정)
 }
 
 void ACXFieldAIController::RunAI()
