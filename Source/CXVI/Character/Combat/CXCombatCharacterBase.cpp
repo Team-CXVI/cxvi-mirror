@@ -227,9 +227,18 @@ UAbilitySystemComponent* ACXCombatCharacterBase::GetAbilitySystemComponent() con
 
 void ACXCombatCharacterBase::OnOutOfHealthCpp(AActor* InInstigator)
 {
+	if (!bIsCharacterAlive)
+	{
+		return;
+	}
+
 	HpBar->SetVisibility(false);
 
 	bIsCharacterAlive = false;
+	if (HasActorBegunPlay())
+	{
+		PlayDeathPresentation();
+	}
 }
 
 void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InDamageData)
@@ -241,7 +250,10 @@ void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InD
 
 	BroadcastDamageResult(InDamageData.Instigator, InDamageData.bIsCritical ? ECXDamageResult::Critical : ECXDamageResult::Hit, InDamageData.Amount);
 
-	StartHitReactMontage();
+	if (CharacterAttributeSet->GetHealth() > 0.f)
+	{
+		StartHitReactMontage();
+	}
 
 	ACXCombatCharacterBase* Attacker = Cast<ACXCombatCharacterBase>(InDamageData.Instigator);
 
