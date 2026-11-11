@@ -4,6 +4,7 @@
 #include "UI/Combat/CXCombatVictoryWidget.h"
 
 #include "UI/CXInputHintWidget.h"
+#include "UI/CXCountUpTextBlock.h"
 #include "UI/CXUIManagerSubsystem.h"
 #include "UI/Combat/CXCombatVictoryMemberWidget.h"
 #include "Foundation/Combat/CXCombatTypes.h"
@@ -31,7 +32,9 @@ void UCXCombatVictoryWidget::SetOnConfirmed(FSimpleDelegate InOnConfirmed)
 
 void UCXCombatVictoryWidget::SetResult(const FCXCombatResult& InResult)
 {
-	ExpText->SetText(FText::AsNumber(InResult.EarnedExp));
+	// 0부터 표시. 최종 값까지는 FrameEnterAnim의 CountAlpha 트랙이 올림
+	ExpText->SetTargetValue(InResult.EarnedExp);
+	ExpText->SetCountAlpha(0.f);
 
 	// Stack이 위젯을 재사용하므로 이전 전투의 파티원 결과를 비움
 	MemberBox->ClearChildren();
