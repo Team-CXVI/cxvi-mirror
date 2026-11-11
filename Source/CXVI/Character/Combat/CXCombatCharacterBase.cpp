@@ -247,6 +247,7 @@ void ACXCombatCharacterBase::HandleDamageApplied(const FCXDamageAppliedData& InD
 	{
 		return;
 	}
+	NextDefenseAllowedTime = 0.f;
 
 	BroadcastDamageResult(InDamageData.Instigator, InDamageData.bIsCritical ? ECXDamageResult::Critical : ECXDamageResult::Hit, InDamageData.Amount);
 
@@ -581,7 +582,8 @@ bool ACXCombatCharacterBase::DodgeAbility()
 		bDoingAction = true;
 
 		const double PreviousDefenseAllowedTime = NextDefenseAllowedTime;
-		NextDefenseAllowedTime = Now + (bIncomingAttackInProgress ? 2.0 : 1.0);
+		constexpr double CooldownSeconds = 1.0;
+		NextDefenseAllowedTime = Now + CooldownSeconds;
 
 		if (!ASC->TryActivateAbility(Handle))
 		{
