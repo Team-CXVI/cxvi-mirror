@@ -246,9 +246,10 @@ void UCXUIManagerSubsystem::ResetInputConfigToGameDefault() const
 		return;
 	}
 
-	// 마우스 캡처는 프로젝트 기본값(Project Settings > Input > Default Viewport Mouse Capture Mode)을 따름
-	const EMouseCaptureMode CaptureMode = GetDefault<UInputSettings>()->DefaultViewportMouseCaptureMode;
-	ActionRouter->SetActiveUIInputConfig(FUIInputConfig(ECommonInputMode::Game, CaptureMode));
+	// 마우스 캡처 / 잠금은 프로젝트 기본값(Project Settings > Input > Default Viewport Mouse Capture Mode / Lock Mode)을 따름
+	// (2인자 생성자는 잠금 모드를 캡처 모드에서 자동으로 정하므로 Lock Mode 설정이 무시됨)
+	const UInputSettings* InputSettings = GetDefault<UInputSettings>();
+	ActionRouter->SetActiveUIInputConfig(FUIInputConfig(ECommonInputMode::Game, InputSettings->DefaultViewportMouseCaptureMode, InputSettings->DefaultViewportMouseLockMode));
 }
 
 void UCXUIManagerSubsystem::CreateGlobalViewModel()
