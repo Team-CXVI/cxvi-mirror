@@ -9,6 +9,8 @@
 
 #include "CXVI/Foundation/GameplayData/CXGameplayDataSubsystem.h"
 #include "CXVI/Foundation/UserData/CXEnemyDefinition.h"
+#include "CXVI/Foundation/UserData/CXUserDataTypes.h"
+#include "Foundation/GameplayMessage/CXGameplayMessageSubsystem.h"
 #include "CXVI/Actor/Field/CXVictoryStage.h"
 #include "Foundation/Scene/CXSceneSubsystem.h"
 #include "Tags/CXGameplayTags.h"
@@ -37,6 +39,17 @@ void UCXFieldScene::OnResume(const FCXSceneContext& InContext)
 		ShowGameClearScreen();
 	}
 
+	DefeatCombatEnemy(*Result);
+
+	// 보스전이 아닌 승리만 자동 저장. HP / 경험치는 전투 종료 시, 처치 기록은 위에서 UserData에 반영됨
+	if (Result->bVictory && !Result->bBossDefeated)
+	{
+		UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_UserData_RequestAutoSave, FCXAutoSaveRequestMessage());
+	}
+}
+
+void UCXFieldScene::DefeatCombatEnemy(const FCXCombatResult& InResult)
+{
 	UWorld* World = GetWorld();
 	UCXFieldEnemySubsystem* EnemySubsystem = IsValid(World) ? World->GetSubsystem<UCXFieldEnemySubsystem>() : nullptr;
 	if (!IsValid(EnemySubsystem))
@@ -47,7 +60,7 @@ void UCXFieldScene::OnResume(const FCXSceneContext& InContext)
 	const FName SpawnId = EnemySubsystem->GetSpawnedId();
 	EnemySubsystem->SetSpawnedId(NAME_None);
 
-	if (!Result->bVictory || SpawnId.IsNone())
+	if (!InResult.bVictory || SpawnId.IsNone())
 	{
 		return;
 	}

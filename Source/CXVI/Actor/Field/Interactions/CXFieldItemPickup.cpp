@@ -111,6 +111,9 @@ void ACXFieldItemPickup::Pickup(ACXFieldPlayerCharacter* Player)
 		UserData->MarkItemCollected(SpawnId);
 	}
 
+	// 인벤토리와 획득 기록을 반영한 뒤 자동 저장 요청. (ItemAcquired는 획득 기록 전에 방송되므로 저장 시점으로 쓰지 않음)
+	UCXGameplayMessageSubsystem::Get(this).BroadcastMessage(CXVIGameplayTags::Message_UserData_RequestAutoSave, FCXAutoSaveRequestMessage());
+
 	if (IsValid(PickupSound))
 	{
 		UGameplayStatics::PlaySoundAtLocation(

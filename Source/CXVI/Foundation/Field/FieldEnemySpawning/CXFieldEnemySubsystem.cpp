@@ -3,6 +3,7 @@
 
 #include "CXFieldEnemySubsystem.h"
 #include "CXFieldEnemySpawner.h"
+#include "CXVI/Foundation/UserData/CXUserDataSubsystem.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXFieldEnemySubsystem)
 bool UCXFieldEnemySubsystem::RegisterSpawnPoint(FName SpawnId, FName RestGroupId, bool bRespawnOnRest)
@@ -22,9 +23,12 @@ bool UCXFieldEnemySubsystem::RegisterSpawnPoint(FName SpawnId, FName RestGroupId
 	}
 
 	// 처음 등록되는 지점의 초기 상태.
+	// 처치 여부는 저장 데이터(UserData)의 기록을 따른다. (불러오기 / 레벨 이동 뒤에도 유지)
+	const UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this);
+
 	FCXFieldEnemySpawnState NewState;
 	NewState.RestGroupId = RestGroupId;
-	NewState.bDefeated = false;
+	NewState.bDefeated = IsValid(UserData) && UserData->GetDefeatedSpawnIds().Contains(SpawnId);
 	NewState.bRespawnOnRest = bRespawnOnRest;
 
 	SpawnStates.Add(SpawnId, NewState);
@@ -61,6 +65,12 @@ bool UCXFieldEnemySubsystem::MarkEnemyDefeated(FName SpawnId)
 	}
 
 	State->bDefeated = true;
+
+	// 저장 데이터에도 처치 기록을 남긴다. (자동 / 수동 저장에 포함)
+	if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
+	{
+		UserData->AddDefeatedSpawnId(SpawnId);
+	}
 
 	return true;
 }
@@ -145,6 +155,13 @@ TArray<FName> UCXFieldEnemySubsystem::ResetDefeatedEnemies(FName RestGroupId)
 
 		ResetSpawnIds.Add(Pair.Key);
 	}
+
+	// 저장 데이터의 처치 기록에서도 제거한다.
+	if (UCXUserDataSubsystem* UserData = UCXUserDataSubsystem::TryGet(this))
+	{
+		UserData->RemoveDefeatedSpawnIds(ResetSpawnIds);
+	}
+
 	return ResetSpawnIds;
 }
 
