@@ -14,6 +14,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputAction.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Camera/PlayerCameraManager.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(CXCommandCharacter)
 
@@ -530,6 +531,15 @@ void ACXCommandCharacter::HandleInputFire()
 
 void ACXCommandCharacter::HandleInputToggleAimMode()
 {
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const APlayerCameraManager* CameraManager =
+		PC ? PC->PlayerCameraManager.Get() : nullptr;
+
+	if (CameraManager && CameraManager->PendingViewTarget.Target)
+	{
+		return;
+	}
+
 	OnAimModeInput();
 }
 
