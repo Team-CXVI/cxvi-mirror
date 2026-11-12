@@ -25,6 +25,17 @@
 
 #include "UI/CXUIManagerSubsystem.h"
 
+#include <Engine/Engine.h>
+#include <Engine/GameViewportClient.h>
+#include <Widgets/SWindow.h>
+#include <Containers/Ticker.h>
+
+#if PLATFORM_WINDOWS
+#include "Windows/AllowWindowsPlatformTypes.h"
+#include <Windows.h>
+#include "Windows/HideWindowsPlatformTypes.h"
+#endif
+
 namespace CXSceneDebug
 {
 	/** 에셋 이름 또는 전체 경로(/Game/...)로 T 타입 에셋 검색 */
@@ -362,6 +373,101 @@ namespace CXInputDebug
 					const bool bActive = Subsystem && Subsystem->HasInputModeTag(Pair.Key);
 					UE_LOG(LogCXInput, Display, TEXT("  Debug request: %s x%d (active: %s)"), *Pair.Key.ToString(), Pair.Value.Num(), bActive ? TEXT("true") : TEXT("false"));
 				}
+			}));
+
+	// 엔진이 요청한 마우스 캡처 / 잠금 설정과 Windows가 실제로 커서를 가두는 영역(ClipCursor)을 비교 출력
+	// - 가두는 영역이 모니터 전체 : 잠금이 적용되지 않음
+	// - 가두는 영역이 창 영역과 다름 : 잠금 영역 계산이 어긋남
+	static void PrintCursorClip(UWorld* InWorld)
+	{
+		TArray<FString> Lines;
+
+		// 엔진 쪽 설정
+		UGameViewportClient* ViewportClient = GEngine ? GEngine->GameViewport : nullptr;
+		if (nullptr == ViewportClient)
+		{
+			UE_LOG(LogCXInput, Warning, TEXT("GameViewportClient가 없습니다. 게임 실행 중에 사용하세요."));
+			return;
+		}
+
+		const APlayerController* PC = InWorld ? InWorld->GetFirstPlayerController() : nullptr;
+		const FViewport* Viewport = ViewportClient->Viewport;
+
+		Lines.Add(FString::Printf(TEXT("MouseCaptureMode=%s, MouseLockMode=%s, HasMouseCapture=%s, ShowMouseCursor=%s"),
+			*StaticEnum<EMouseCaptureMode>()->GetNameStringByValue(static_cast<int64>(ViewportClient->GetMouseCaptureMode())),
+			*StaticEnum<EMouseLockMode>()->GetNameStringByValue(static_cast<int64>(ViewportClient->GetMouseLockMode())),
+			(Viewport && Viewport->HasMouseCapture()) ? TEXT("true") : TEXT("false"),
+			(PC && PC->ShouldShowMouseCursor()) ? TEXT("true") : TEXT("false")));
+
+#if PLATFORM_WINDOWS
+		// Windows 쪽 실제 상태
+		const TSharedPtr<SWindow> Window = ViewportClient->GetWindow();
+		const TSharedPtr<FGenericWindow> NativeWindow = Window.IsValid() ? Window->GetNativeWindow() : nullptr;
+		const HWND GameWindowHandle = NativeWindow.IsValid() ? static_cast<HWND>(NativeWindow->GetOSWindowHandle()) : nullptr;
+
+		RECT ClipRect = {};
+		RECT WindowRect = {};
+		POINT CursorPos = {};
+		::GetClipCursor(&ClipRect);
+		const bool bHasWindowRect = GameWindowHandle && ::GetWindowRect(GameWindowHandle, &WindowRect);
+		::GetCursorPos(&CursorPos);
+
+		// 모니터 전체(가상 화면)를 가두면 잠금이 없는 상태
+		const RECT VirtualScreen = {
+			::GetSystemMetrics(SM_XVIRTUALSCREEN),
+			::GetSystemMetrics(SM_YVIRTUALSCREEN),
+			::GetSystemMetrics(SM_XVIRTUALSCREEN) + ::GetSystemMetrics(SM_CXVIRTUALSCREEN),
+			::GetSystemMetrics(SM_YVIRTUALSCREEN) + ::GetSystemMetrics(SM_CYVIRTUALSCREEN) };
+		const bool bClipIsFullScreen = ClipRect.left <= VirtualScreen.left && ClipRect.top <= VirtualScreen.top
+			&& ClipRect.right >= VirtualScreen.right && ClipRect.bottom >= VirtualScreen.bottom;
+
+		Lines.Add(FString::Printf(TEXT("ClipCursor=(%d, %d) ~ (%d, %d)%s"),
+			ClipRect.left, ClipRect.top, ClipRect.right, ClipRect.bottom, bClipIsFullScreen ? TEXT("  <- 잠금 없음 (모니터 전체)") : TEXT("")));
+		Lines.Add(bHasWindowRect
+			? FString::Printf(TEXT("GameWindow=(%d, %d) ~ (%d, %d)"), WindowRect.left, WindowRect.top, WindowRect.right, WindowRect.bottom)
+			: FString(TEXT("GameWindow=알 수 없음")));
+		Lines.Add(FString::Printf(TEXT("CursorPos=(%d, %d), Foreground=%s"),
+			CursorPos.x, CursorPos.y, (GameWindowHandle && ::GetForegroundWindow() == GameWindowHandle) ? TEXT("true") : TEXT("false")));
+#else
+		Lines.Add(TEXT("ClipCursor 확인은 Windows에서만 지원합니다."));
+#endif
+
+		for (const FString& Line : Lines)
+		{
+			UE_LOG(LogCXInput, Display, TEXT("[CursorClip] %s"), *Line);
+		}
+
+		// 콘솔 출력이 보이지 않는 상황(전체 화면 등)에서도 확인할 수 있도록 화면에도 표시
+		// (화면 메시지는 나중에 추가한 것이 위에 표시되므로 역순으로 추가)
+		for (int32 Index = Lines.Num() - 1; Index >= 0; --Index)
+		{
+			GEngine->AddOnScreenDebugMessage(INDEX_NONE, 10.f, FColor::Cyan, Lines[Index]);
+		}
+	}
+
+	// CXVI.Input.CursorClip [지연 초]
+	// 콘솔을 여는 동안은 마우스 캡처 상태가 달라질 수 있으므로, 지연을 주면 콘솔을 닫은 뒤의 상태를 확인
+	// (일시 정지와 관계없이 흐르도록 Core Ticker 사용)
+	static FAutoConsoleCommandWithWorldAndArgs CursorClipCommand(
+		TEXT("CXVI.Input.CursorClip"),
+		TEXT("마우스 캡처 / 잠금 설정과 Windows의 실제 커서 잠금 영역(ClipCursor), 게임 창 영역을 출력합니다. 사용법: CXVI.Input.CursorClip [지연 초] (콘솔을 닫은 뒤 상태를 보려면 3 등 지정)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& InArgs, UWorld* InWorld)
+			{
+				const float DelaySeconds = InArgs.IsValidIndex(0) ? FCString::Atof(*InArgs[0]) : 0.f;
+				if (DelaySeconds <= 0.f)
+				{
+					PrintCursorClip(InWorld);
+					return;
+				}
+
+				UE_LOG(LogCXInput, Display, TEXT("[CursorClip] %.1f초 뒤에 출력합니다. 콘솔을 닫고 기다리세요."), DelaySeconds);
+
+				TWeakObjectPtr<UWorld> WeakWorld = InWorld;
+				FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakWorld](float)
+					{
+						PrintCursorClip(WeakWorld.Get());
+						return false; // 한 번만 실행
+					}), DelaySeconds);
 			}));
 }
 
