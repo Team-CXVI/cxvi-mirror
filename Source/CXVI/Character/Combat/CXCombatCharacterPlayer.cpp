@@ -36,14 +36,6 @@ ACXCombatCharacterPlayer::ACXCombatCharacterPlayer()
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(SpringArm);
 
-	static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshRef(
-		TEXT("/Game/Combat/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple")
-	);
-
-	if (CharacterMeshRef.Succeeded())
-	{
-		GetMesh()->SetSkeletalMesh(CharacterMeshRef.Object);
-	}
 
 	JustTimingComponent = CreateDefaultSubobject<UCXJustTimingComponent>(TEXT("JustTimingComponent"));
 
@@ -71,13 +63,6 @@ ACXCombatCharacterPlayer::ACXCombatCharacterPlayer()
 	SkillFocusPoint->SetRelativeLocation(FVector(0.f, 0.f, 44.f));
 	SkillFocusPoint->ComponentTags.AddUnique(FName(TEXT("SkillMenuFocus")));
 
-	//static ConstructorHelpers::FClassFinder<UAnimInstance> CharacterAnimRef(
-	//	TEXT("/Game/CXVI/Characters/Combat/Animation/ABP_Combat_Character.ABP_Combat_Character_C")
-	//);
-	//if (CharacterAnimRef.Succeeded())
-	//{
-	//	GetMesh()->SetAnimInstanceClass(CharacterAnimRef.Class);
-	//}
 }
 
 

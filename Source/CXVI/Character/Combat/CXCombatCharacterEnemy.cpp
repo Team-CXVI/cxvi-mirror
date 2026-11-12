@@ -30,33 +30,12 @@ ACXCombatCharacterEnemy::ACXCombatCharacterEnemy()
 	// 라이팅 채널 : 0(기본 라이트) + 2(몬스터 전용 라이트, 아레나의 DL_*_EnemyKey). 아군은 부모의 0 + 1 사용
 	GetMesh()->SetLightingChannels(true, false, true);
 
-	static ConstructorHelpers::FObjectFinder<USkeletalMesh> CharacterMeshRef(
-		TEXT("/Game/Combat/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")
-	);
-
-	if (CharacterMeshRef.Succeeded())
-	{
-		GetMesh()->SetSkeletalMesh(CharacterMeshRef.Object);
-	}
-
-	//GetCapsuleComponent()->SetCollisionResponseToChannel(CX_TRACE_COMBAT_AIM, ECR_Block);
+	
 
 	AttributeSet = CreateDefaultSubobject<UCXCombatEnemyAttributeSet>(TEXT("AttributeSet"));
 	ASC->AddAttributeSetSubobject<UCXCombatEnemyAttributeSet>(AttributeSet);
 
 
-
-	
-	//CharacterAttributeSet = AttributeSet;
-
-	/*static ConstructorHelpers::FClassFinder<UAnimInstance> CharacterAnimRef(
-		TEXT("/Game/CXVI/Characters/Combat/Animation/ABP_Combat_Character.ABP_Combat_Character_C")
-	);
-
-	if (CharacterAnimRef.Succeeded())
-	{
-		GetMesh()->SetAnimInstanceClass(CharacterAnimRef.Class);
-	}*/
 }
 
 void ACXCombatCharacterEnemy::PostInitializeComponents()

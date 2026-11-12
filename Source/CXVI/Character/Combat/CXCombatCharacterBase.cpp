@@ -808,12 +808,20 @@ bool ACXCombatCharacterBase::TryStartCombatAbility(FGameplayAbilitySpecHandle Ha
 		return false;
 	}
 
-	FVector Direction = Target->GetActorLocation() - GetActorLocation();
-	Direction.Z = 0.f;
+	const auto* AttackAbility = Cast<UCXGameplayAbilityCombatBase>(Spec->Ability);
+	const ECXAttackTargetMode TargetMode = AttackAbility
+		? AttackAbility->GetAttackTargetMode()
+		: ECXAttackTargetMode::Single;
 
-	if (!Direction.IsNearlyZero() )
+	if (TargetMode == ECXAttackTargetMode::Single)
 	{
-		//SetActorRotation(Direction.Rotation());
+		FVector Direction = Target->GetActorLocation() - GetActorLocation();
+		Direction.Z = 0.f;
+
+		if (!Direction.IsNearlyZero())
+		{
+			SetActorRotation(Direction.Rotation());
+		}
 	}
 
 	// 새 행동에서는 다시 한번 마나 획득 가능
