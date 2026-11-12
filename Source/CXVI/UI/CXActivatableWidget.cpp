@@ -15,13 +15,13 @@ TOptional<FUIInputConfig> UCXActivatableWidget::GetDesiredInputConfig() const
 	switch (InputMode)
 	{
 	case ECXWidgetInputMode::GameAndMenu:
-		return FUIInputConfig(ECommonInputMode::All, GameMouseCaptureMode);
+		return FUIInputConfig(ECommonInputMode::All, GameMouseCaptureMode, MouseLockMode);
 
 	case ECXWidgetInputMode::Game:
-		return FUIInputConfig(ECommonInputMode::Game, GameMouseCaptureMode);
+		return FUIInputConfig(ECommonInputMode::Game, GameMouseCaptureMode, MouseLockMode);
 
 	case ECXWidgetInputMode::Menu:
-		return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture);
+		return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture, MouseLockMode);
 
 	case ECXWidgetInputMode::Default:
 	default:

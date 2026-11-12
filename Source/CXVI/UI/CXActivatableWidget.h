@@ -63,7 +63,13 @@ protected:
 	// Game / GameAndMenu일 때 마우스 캡쳐(마우스와 상호 작용) 방식
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	EMouseCaptureMode GameMouseCaptureMode = EMouseCaptureMode::CapturePermanently;
-	
+
+	// 커서를 뷰포트 안에 가두는 방식 (Game / GameAndMenu / Menu 공통)
+	// - LockAlways : 마우스 캡처 여부와 관계없이 커서가 창(전체 화면이면 현재 모니터) 밖으로 나가지 않음
+	// - CommonUI가 화면 활성화마다 잠금 모드를 다시 적용하므로 Project Settings의 Default Viewport Mouse Lock Mode는 여기서 덮어써짐
+	UPROPERTY(EditDefaultsOnly, Category = "Input")
+	EMouseLockMode MouseLockMode = EMouseLockMode::LockAlways;
+
 	// 활성화 시 포커스를 줄 위젯 이름 (디자이너 편집의 위젯 이름)
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	FName DefaultFocusWidgetName;
