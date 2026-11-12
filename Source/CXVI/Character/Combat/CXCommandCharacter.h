@@ -33,6 +33,8 @@ public:
 	void SetCombatInputMode(ECXCombatInputMode NewMode);
 	void SetMenuState(ECommandMenuState NewState);
 	void RefreshMenuCamera() const;
+	// 커맨드 입력 가능 여부가 바뀌면 Message.Combat.CommandAvailabilityChanged 전송
+	void NotifyCommandAvailability();
 
 
 
@@ -75,9 +77,6 @@ private:
 
 	// UI의 커맨드 실행 요청 (Message.Combat.CommandRequest)
 	void HandleCommandRequest(const FGameplayTag& InChannel, const FCXCombatCommandRequestMessage& InMessage);
-
-	// 커맨드 입력 가능 여부가 바뀌면 Message.Combat.CommandAvailabilityChanged 전송
-	void NotifyCommandAvailability();
 
 	// 메뉴 표시 상태가 바뀌면 Message.Combat.CommandMenuChanged 전송
 	void NotifyCommandMenu();

@@ -405,7 +405,7 @@ void UCXCombatManagerSubsystem::RequestCameraPreset(
 void UCXCombatManagerSubsystem::RequestToggleAimCamera(ACXCombatCharacterPlayer* Player) const
 {
 	ACXCombatArena* Arena = CombatArena.Get();
-	const ACXCommandCharacter* CommandPawn = WeakCommandCharacter.Get();
+	ACXCommandCharacter* CommandPawn = WeakCommandCharacter.Get();
 	if (CombatState != ECXCombatState::InBattle ||
 		!IsValid(Arena) || !IsValid(CommandPawn) || !IsValid(Player))
 	{
@@ -424,6 +424,7 @@ void UCXCombatManagerSubsystem::RequestToggleAimCamera(ACXCombatCharacterPlayer*
 		ViewTarget = Player;
 	}
 	PlayerController->SetViewTargetWithBlend(ViewTarget, 0.25f);
+	CommandPawn->NotifyCommandAvailability();
 }
 
 void UCXCombatManagerSubsystem::EndBattle()

@@ -9,7 +9,9 @@
 #include "Character/Combat/CXCombatCharacterEnemy.h"
 #include "Character/Combat/Components/CXWeakPointComponent.h"
 #include "AbilitySystem/Attributes/Combat/CXCombatAttributeSetBase.h"
+#include "AbilitySystem/Attributes/Combat/CXCombatPlayerAttributeSet.h"
 #include "Foundation/Combat/CombatMessage/CXCombatMessageData.h"
+#include "Foundation/Combat/CXCombatManagerSubsystem.h"
 
 #include "AbilitySystemComponent.h"
 #include "GameplayEffect.h"
@@ -49,6 +51,8 @@ void UCXGA_Fire::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 {
 	ACXCombatCharacterPlayer* Character = Cast<ACXCombatCharacterPlayer>(ActorInfo->AvatarActor.Get());
 
+	bFireCommitted = false;
+
 	if (!IsValid(Character) || !AbilityMontage || !AimDamageEffect)
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true); // 마지막 인자 true -> 취소 됐다
@@ -58,11 +62,11 @@ void UCXGA_Fire::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		UE_LOG(LogTemp, Display, TEXT("[자유조준] 발사 실패: 비용 또는 쿨다운 확인"));
-
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
 	}
 
+	bFireCommitted = true;
 	UE_LOG(LogTemp, Display, TEXT("[자유조준] 발사 확정"));
 
 	FHitResult Hit;
@@ -78,22 +82,54 @@ void UCXGA_Fire::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 
 void UCXGA_Fire::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo, const FGameplayAbilityActivationInfo ActivationInfo, bool bReplicateEndAbility, bool bWasCancelled)
 {
-	ACXCombatCharacterPlayer* Character = ActorInfo ? Cast<ACXCombatCharacterPlayer>(ActorInfo->AvatarActor.Get()) : nullptr;
+	if (!IsEndAbilityValid(Handle, ActorInfo))
+	{
+		return;
+	}
+
+	ACXCombatCharacterPlayer* Character = Cast<ACXCombatCharacterPlayer>(ActorInfo->AvatarActor.Get());
+	const bool bShotWasCommitted = bFireCommitted;
 
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 
-	if (IsValid(Character))
+	// GAS가 종료를 지연한 경우에는 실제로 끝날 때 처리한다.
+	if (IsActive())
 	{
-		Character->NotifyBattleAbilityEnded(Handle, bWasCancelled);
+		return;
+	}
+	bFireCommitted = false;
+
+	if (!IsValid(Character))
+	{
+		return;
 	}
 
-	if (IsValid(Character) && Character->HasAuthority())
+	Character->NotifyBattleAbilityEnded(Handle, bWasCancelled);
+
+	if (!Character->HasAuthority())
 	{
-		FCXCombatMessageData Response;
-		Response.Character = Character;
-		Response.MessageType = ECXCombatMessageType::AimShotCompleted;
-		Character->CombatMessageResponse(Response);
+		return;
 	}
+
+	if (bShotWasCommitted && Character->GetIsCharacterAlive() &&
+		Character->GetIsTurn() && Character->GetIsAimMode())
+	{
+		const UAbilitySystemComponent* FireASC = Character->GetAbilitySystemComponent();
+		const UCXCombatPlayerAttributeSet* PlayerAttributes = IsValid(FireASC)
+			? FireASC->GetSet<UCXCombatPlayerAttributeSet>()
+			: nullptr;
+
+		if (const auto* CombatManager = UCXCombatManagerSubsystem::TryGet(Character);
+			CombatManager && PlayerAttributes && PlayerAttributes->GetAP() <= 0.f)
+		{
+			CombatManager->RequestToggleAimCamera(Character);
+		}
+	}
+
+	FCXCombatMessageData Response;
+	Response.Character = Character;
+	Response.MessageType = ECXCombatMessageType::AimShotCompleted;
+	Character->CombatMessageResponse(Response);
 }
 
 void UCXGA_Fire::OnAttackCompleted()

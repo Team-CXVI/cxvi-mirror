@@ -66,6 +66,6 @@ private:
 	TObjectPtr<class UAbilityTask_PlayMontageAndWait> MontageTask;
 
 private:
-
+	bool bFireCommitted = false;
 
 };

@@ -754,9 +754,6 @@ void ACXCommandCharacter::OnAimModeInput()
 	if (const UCXCombatManagerSubsystem* CombatManager = UCXCombatManagerSubsystem::TryGet(this))
 	{
 		CombatManager->RequestToggleAimCamera(CommandCharacter.Get());
-
-		// 조준 모드에서는 메뉴를 숨김
-		NotifyCommandAvailability();
 	}
 }
 
