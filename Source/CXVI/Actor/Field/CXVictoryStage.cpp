@@ -2,6 +2,7 @@
 
 #include "CXVictoryStage.h"
 #include "Camera/CameraComponent.h"
+#include "Components/AudioComponent.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -34,6 +35,14 @@ void ACXVictoryStage::BeginPlay()
 		}
 	}
 
+	// BP에 붙인 음악(Audio 컴포넌트)은 Play 전까지 멈춰 둔다
+	TArray<UAudioComponent*> AudioComps;
+	GetComponents<UAudioComponent>(AudioComps);
+	for (UAudioComponent* Audio : AudioComps)
+	{
+		Audio->SetAutoActivate(false);
+		Audio->Stop();
+	}
 }
 
 void ACXVictoryStage::Play()
@@ -51,6 +60,13 @@ void ACXVictoryStage::Play()
 		{
 			Dancer->SetActorHiddenInGame(false);
 		}
+	}
+
+	TArray<UAudioComponent*> AudioComps;
+	GetComponents<UAudioComponent>(AudioComps);
+	for (UAudioComponent* Audio : AudioComps)
+	{
+		Audio->Play();
 	}
 
 	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
