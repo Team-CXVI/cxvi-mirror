@@ -226,6 +226,7 @@ void UCXBTService_FieldDetect::TickNode(UBehaviorTreeComponent& OwnerComp, uint8
 
 				// 타깃이 없던 상태에서 새로 잡은 순간에만 도달하므로 감지 반응을 여기서 알림.
 				AIPawn->OnAITargetDetected();
+#if WITH_EDITOR
 
 				if (bDrawDebug)
 				{
@@ -238,6 +239,7 @@ void UCXBTService_FieldDetect::TickNode(UBehaviorTreeComponent& OwnerComp, uint8
 					// 감지된 방향을 선으로 표시.
 					DrawDebugLine(World, ControllingPawn->GetActorLocation(), Pawn->GetActorLocation(), FColor::Green, false, 0.3f);
 				}
+#endif
 
 				return;
 			}
@@ -249,12 +251,13 @@ void UCXBTService_FieldDetect::TickNode(UBehaviorTreeComponent& OwnerComp, uint8
 		BBKEY_TARGET,
 		nullptr
 	);
-
+#if WITH_EDITOR
 	if (bDrawDebug)
 	{
 		// 디버그 드로우를 활용해서 시가적으로 표시.
 		DrawDebugSphere(World, Center, DetectRadius, 16, FColor::Red, false, 0.2f);
 	}
+#endif
 }
 
 bool UCXBTService_FieldDetect::CanSeeTarget(APawn* Observer, AActor* Target, float SightHalfAngle) const

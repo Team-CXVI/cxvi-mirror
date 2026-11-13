@@ -23,9 +23,9 @@ protected:
 	bool CanSeeTarget(APawn* Observer, AActor* Target, float SightHalfAngle) const;
 
 protected:
-
+#if WITH_EDITOR
 	UPROPERTY(EditAnywhere, Category = "Debug")
 	bool bDrawDebug = false;
-
+#endif
 	
 };
